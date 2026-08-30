@@ -1,0 +1,227 @@
+\chapter{MUD Profile Generation for O-RAN}
+\label{chap:mud_generation}
+
+This chapter describes the two approaches proposed in this thesis for generating
+MUD profiles for O-RAN components: direct generation with an LLM from specification 
+documents, and FSM extraction followed by automatic conversion. Both approaches aim 
+to produce profiles that describe the application layer behavior of each component.
+
+\section{Motivation}
+\label{sec:gen_motivation}
+
+
+Generating a MUD profile for an O-RAN component is not as easy as
+doing the same for an IoT device. For example, for a smart thermostat or a 
+security camera, it is enough to capture a short period of normal traffic: 
+the device uses a fixed set of ports and protocols, and MUDgee can extract the 
+profile directly from the packet capture. O-RAN components are different in two 
+ways.
+
+The first is that the relevant information is at the application layer, not the
+network layer. What matters for security is not the port number, but which message 
+types a component is allowed to send, in which order, and with which RAN Function ID.
+A packet capture can tell us that traffic is going to port 36421 over SCTP, but
+it cannot tell us whether the message inside is a RIC SUBSCRIPTION REQUEST or a
+RIC CONTROL REQUEST, or whether the xApp was supposed to send it at that point
+in the communication.
+
+The second is that the behavior of each component is
+defined in the O-RAN standard documents and is not observable in a single traffic
+capture. A short capture of a KPM xApp in normal operation will show subscription
+and indication messages, but it will not show what happens during a reset, a
+deletion, or an error recovery. The MUD profile needs to cover all of these
+cases, not just normal operation.
+
+This means that traffic captures alone are not sufficient to generate complete
+O-RAN MUD profiles. The proposed approaches in this chapter extract 
+the full message vocabulary and FSM structure for each component from the 
+O-RAN documentation using Large Language Models.
+
+\subsection{Applying MUD to O-RAN}
+\label{subsec:mud_oran_mapping}
+
+Applying MUD to O-RAN requires mapping the IoT-oriented concepts of the standard
+to the RAN domain. In a typical IoT deployment, a MUD profile identifies a device
+by its IP address and describes its traffic by transport protocol and port number.
+In O-RAN, these identifiers do not capture the relevant information. Two xApps
+may both use SCTP on port 36421, but one is authorized to send only subscription
+requests while the other can also send control commands. What matters is not
+which port a component uses, but which messages it sends, in which order, and
+with which RAN Function ID.
+
+Table~\ref{tab:mud_oran_mapping} shows how the standard MUD concepts map to
+their O-RAN equivalents.
+
+\begin{table}[H]
+    \centering
+    \caption{Mapping between MUD concepts and O-RAN equivalents.}
+    \label{tab:mud_oran_mapping}
+    \resizebox{\textwidth}{!}{%
+    \renewcommand{\arraystretch}{1.8}
+    \begin{tabular}{lll}
+        \toprule
+        \textbf{MUD element (IoT)} & \textbf{O-RAN equivalent} & \textbf{Description} \\
+        \midrule
+        IP address         & NF ID / Global E2 Node ID   & Identifies source and destination \\
+        Protocol / Port    & RAN Function ID             & Identifies the network function (KPM, RC) \\
+        Traffic type       & Message type                & RIC CONTROL, RIC INDICATION, etc. \\
+        Rule specification & Style ID / RAN Parameter ID & Authorized service styles and parameters \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+This means that a MUD profile for a KPM xApp, for example, specifies which RAN
+Function IDs it can use (KPM only), which message types it can send (RIC
+SUBSCRIPTION REQUEST and RIC INDICATION only), and at what rate (one INDICATION
+per Reporting Period). Any message outside this description is anomalous by
+definition: for example, a repeated SUBSCRIPTION
+REQUEST without a prior DELETE, or a RAN Function ID not listed in the profile.
+
+One aspect of O-RAN that does not have a direct equivalent in the IoT case is
+the relationship between xApp behavior and A1 policies. An IoT device has a
+fixed profile that does not change at runtime. An xApp, on the other hand, receives
+policy guidance from the Non-RT RIC through the A1 interface, and its behavior
+is expected to follow that guidance. This means that a complete profile 
+for an xApp should describe not
+only which messages the xApp is allowed to send, but also whether those messages
+are consistent with the A1 policy it has received. For example, if an xApp sends
+control commands on the E2 interface without first receiving the corresponding
+A1 policy, its behavior should be considered abnormal, even if the message format is
+correct.
+
+\section{Approach 1: Direct LLM Generation}
+\label{sec:gen_llm}
+
+
+\subsection{Methodology}
+\label{subsec:llm_methodology}
+
+The first approach generates MUD profiles directly from the O-RAN specification
+documents using Large Language Models. The goal is to capture the application-layer
+behavior of each component (message types, FSM states, service restrictions).
+
+The relevant O-RAN specification documents were uploaded to an LLM:
+
+\begin{itemize}
+\item \textbf{O-RAN.WG1.TS.OAD}: the O-RAN Architecture Description.
+Describes the overall system architecture, the role of each component, 
+and the interfaces between them.
+
+\item \textbf{O-RAN.WG2.TS.A1GAP}: the A1 General Aspects and Principles 
+specification. Specifies the services and procedures of the A1 interface 
+between the Non-RT RIC and the Near-RT RIC.
+
+\item \textbf{O-RAN.WG2.TS.A1UCR}: the A1 Use Cases and Requirements 
+specification. Describes the use cases supported by the A1 interface.
+
+\item \textbf{O-RAN.WG3.TS.E2GAP}: the E2 General Aspects and Principles 
+specification. Describes the functions and procedures of the E2 interface between 
+the Near-RT RIC and the E2 nodes.
+
+\item \textbf{O-RAN.WG3.TS.E2SM-KPM}: the E2 Service Model for KPM.
+Describes the collection of performance indicators from radio nodes through 
+the E2 interface.
+
+\item \textbf{O-RAN.WG3.TS.E2SM-RC}: the E2 Service Model for RAN Control. 
+Describes how the Near-RT RIC controls radio procedures such as handover and 
+resource allocation.
+
+\item \textbf{O-RAN.WG10.TS.O1-Interface}: the O1 Interface specification. 
+Describes the management interface between the SMO and all managed O-RAN components.
+
+\item \textbf{O-RAN.WG10.TS.O1PMeas}: the O1 Performance Measurements 
+specification. Describes the performance data reported by components to the 
+SMO through O1.
+
+\item \textbf{O-RAN.WG11.TR.CSM-Security}: the Continuous Security Monitoring 
+technical report. Describes the security monitoring requirements and the threat 
+model for O-RAN deployments.
+
+\end{itemize}
+
+
+The process was then extended to all 15 component/interface combinations in the
+O-RAN architecture (6 on E2, 5 on O1, 4 on A1). For each combination,
+the LLM was asked to generate a complete MUD profile. The 15 resulting
+profiles were then merged into a single unified profile using
+a script. 
+The script collects all the Access Control Lists (ACL) from each input file,
+removes duplicates, and assembles a global \texttt{oran-extension} block listing
+all components. The result is a single JSON file
+containing 30 ACLs, one pair per component/interface combination.
+
+
+\section{Approach 2: FSM to MUD}
+\label{sec:gen_fsm}
+
+
+\subsection{Motivation}
+\label{subsec:fsm_motivation}
+
+The direct LLM generation approach produces profiles that capture the main
+message types but no FSM state transitions. 
+This means that the profile could say which messages a
+component is authorized to send, but not in which order or from which state.
+
+To address this limitation, we propose a novel approach that introduces a new step: 
+the LLM is asked to extract a Finite State 
+Machine from the
+specification, which explicitly captures states, transitions, and the messages
+that trigger each transition. Then, convert the FSM into a MUD profile
+automatically. The FSM step makes the sequencing
+information explicit, and the conversion script ensures that it ends up in the
+right place in the profile structure.
+
+This approach is inspired by the work of Zhang et al.~\cite{fsm_3gpp} on
+automated FSM extraction from 3GPP specifications, and by Wei et
+al.~\cite{fsm_llm} on inferring state machines from protocol implementations
+using LLMs.
+
+\subsection{FSM Extraction}
+\label{subsec:fsm_extraction}
+
+For each of the 15 component/interface combinations, NotebookLM was asked to extract 
+a JSON with the FSM from the
+O-RAN documents. The prompt specified the required output format:
+a list of states, a list of transitions (each with a source state, a destination
+state, and the message that triggers the transition), and the direction of each
+message (sent or received by the component).
+
+The resulting FSM files were validated manually to verify that all states and
+transitions were correctly identified and that the message names matched the
+terminology used in the O-RAN specifications. Where discrepancies were found
+(for example, non-standard message names or missing transitions), the FSM files
+were corrected manually.
+
+\subsection{FSM to MUD Conversion}
+\label{subsec:fsm_conversion}
+
+A script converts the FSM
+JSON files into MUD profiles. The script reads the FSM for each component and
+interface and generates a pair of ACLs: a \texttt{from-\{component\}-\{interface\}}
+ACL containing all messages sent by the component, and a
+\texttt{to-\{component\}-\{interface\}} ACL containing all messages received by
+the component. Each message is represented as an ACE with the authorized message
+type and the corresponding FSM transitions.
+
+The script processes all 15 FSM files and produces a single unified MUD profile
+with 30 ACLs (one pair per component/interface
+combination). The profile also includes a global \texttt{oran-extension} block
+that lists all components with their FSM states.
+
+The FSM to MUD approach produces profiles that are more complete and accurate
+than the direct LLM approach. The resulting profile covers all message
+types authorized by the O-RAN specifications for each component and interface,
+including messages that the direct LLM approach missed (such as RESET REQUEST,
+RESET RESPONSE, E2 REMOVAL REQUEST, and E2 REMOVAL RESPONSE on E2).
+
+\section{Limitations}
+\label{subsec:llm_limitations}
+ 
+The MUD generation approaches described has one structural limitation: the O-RAN
+specifications do not define a fixed port number for the E2, O1, or A1
+interfaces. The port depends on the specific deployment and is therefore not
+available from the specification text alone. As a result, none of the generated
+profiles include port numbers. This limitation is addressed in
+Chapter~\ref{chap:numerical_results} by combining the LLM-generated profiles
+with port information extracted from real traffic captures.

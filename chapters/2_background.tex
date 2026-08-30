@@ -1,0 +1,837 @@
+\chapter{Background and Related Work}
+\label{chap:background}
+
+This chapter introduces the background needed to follow the rest of
+the work. It covers the O-RAN architecture and its interfaces, the MUD standard,
+and the formal methods used for verification.
+
+
+\section{O-RAN Architecture}
+\label{sec:oran_arch}
+
+
+The Open Radio Access Network (O-RAN) initiative, led by the O-RAN Alliance,
+introduces a more open and flexible approach to radio access networks
+(RANs)~\cite{oran_oad}. Operators can combine components from different vendors
+rather than relying on a complete base station from a single vendor. These
+components communicate through open interfaces and run on standard server
+hardware. This approach can reduce costs and enable control through software
+components called RAN Intelligent Controllers (RICs).
+
+\subsection{Components}
+\label{subsec:components}
+
+The O-RAN architecture is organized around several components, each
+responsible for a specific subset of the network functions~\cite{oran_oad}.
+Figure~\ref{fig:oran_architecture} shows how these components are connected.
+
+The \textbf{Service Management and Orchestration (SMO)} is the central management
+platform of the O-RAN architecture and hosts the Non-RT RIC. It is responsible for the FCAPS functions
+(fault management, configuration, accounting, performance monitoring, and security)
+for every network function in the system. In practice, this means that every
+component registers with the SMO when it starts and sends it periodic heartbeat
+signals to confirm it is alive. They also report performance data and alarms through
+it.
+
+The \textbf{Non-Real-Time RIC (Non-RT RIC)} is responsible for network
+optimization over longer time periods than one second. It analyzes data from the
+network and runs AI and ML models. Based on this analysis, it produces policy
+guidance and sends it to the Near-RT RIC through the A1 interface. These policies
+can describe how to distribute radio resources across different network slices,
+for example. They do not directly control the radio hardware. The Near-RT RIC
+and its xApps are responsible for enforcing these policies.
+
+The \textbf{Near-Real-Time RIC (Near-RT RIC)} operates on timescales between
+10 milliseconds and one second. It receives policy guidance from the Non-RT RIC
+through A1 and uses it to configure and control the radio nodes through the E2
+interface. The main mechanism for this is the xApp, which is a software
+application. An xApp subscribes to data from the radio nodes, processes the
+data, and sends control commands back. The Near-RT RIC manages the lifecycle
+of xApps and routes their messages to and from the radio nodes.
+
+The \textbf{O-DU (O-RAN Distributed Unit)} handles the lower layers of the radio
+protocol stack: the PHY-High (Physical layer, upper part), the MAC (Medium Access
+Control) layer, and the RLC (Radio Link Control) layer. These layers are
+responsible for the radio transmission, including scheduling, modulation,
+and error correction. The O-DU operates close to the antenna and handles
+functions that require very low latency, typically well below 10 milliseconds.
+It connects to the Near-RT RIC through the E2 interface and is managed by the
+SMO through O1.
+
+The \textbf{O-CU-CP (O-RAN Central Unit, Control Plane)} sits above the O-DU in
+the protocol stack. It handles the RRC (Radio Resource Control) protocol, which
+manages the connection between the user device and the network, and the control
+plane part of PDCP (Packet Data Convergence Protocol). The O-CU-CP
+is responsible for decisions like which cell a user should be connected to, how
+handovers are handled, and how sessions are set up. It connects to the Near-RT
+RIC through E2 and to the SMO through O1.
+
+The \textbf{O-CU-UP (O-RAN Central Unit, User Plane)} handles the user plane
+side of the same protocol stack. It processes the actual data packets sent and
+received by users. It runs the user plane part of PDCP and the SDAP (Service
+Data Adaptation Protocol). O-CU-UP is the component through which user data flows. 
+It connects to the Near-RT RIC through E2 and to the SMO through O1.
+
+The \textbf{xApps} are software applications that run inside the Near-RT RIC.
+Each xApp implements a specific network optimization function. For example, a
+KPM xApp collects performance indicators from the radio nodes to monitor network
+health, while an RC xApp sends control commands to manage handovers or resource
+allocation. xApps are developed by third parties and can be loaded into the
+Near-RT RIC at runtime without restarting the system. This flexibility is one
+of the features of O-RAN, but it is also one of its main security risks:
+a malicious or compromised xApp has direct access to the E2 interface and can
+send unauthorized messages to the radio nodes.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1\textwidth]{img/oran_architecture.png}
+    \caption{O-RAN architecture and interfaces. Source:~\cite{oran_oad}.}
+    \label{fig:oran_architecture}
+\end{figure}
+
+\subsection{Control Loop Timescales}
+\label{subsec:timescales}
+
+One of the design principles of O-RAN is the separation of network control into
+loops that operate at different timescales~\cite{oran_oad}. Each loop runs at
+the speed that its function requires.
+
+The Non-RT RIC handles control loops with execution times of one second or more.
+It is responsible for tasks that require a broad view of the network over time,
+such as training AI models or setting high-level policy objectives.
+
+The Near-RT RIC handles control loops between 10 milliseconds and one second.
+This timescale is suitable for functions that need to react quickly to network
+events, such as mobility management, QoS enforcement, and network slicing.
+
+The E2 nodes (O-DU, O-CU-CP, O-CU-UP) can run internal control loops below
+10 milliseconds. For example, the radio scheduler in the O-DU assigns radio resources 
+to users within a few milliseconds. These functions are
+handled by the E2 nodes and are not directly controlled by the Near-RT RIC.
+
+Table~\ref{tab:timescales} summarizes the three control loops and their
+corresponding components.
+
+\begin{table}[H]
+    \centering
+    \caption{Control loop timescales in the O-RAN architecture.}
+    \label{tab:timescales}
+    \resizebox{\textwidth}{!}{%
+    \renewcommand{\arraystretch}{1.8}
+    \begin{tabular}{p{4cm} p{4cm} p{9cm}}
+        \toprule
+        \textbf{Component} & \textbf{Timescale} & \textbf{Typical functions} \\
+        \midrule
+        Non-RT RIC  & $> 1$ second      & AI model training, policy objective setting \\
+        Near-RT RIC & 10 ms - 1 second & Mobility management, QoS, network slicing \\
+        E2 nodes    & $< 10$ ms         & Radio scheduling, modulation, resource allocation \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\subsection{Interfaces}
+\label{subsec:interfaces}
+
+The O-RAN components are connected by three standardized interfaces, each serving
+a different purpose and operates at a different level of the
+architecture~\cite{oran_oad}.
+
+\subsubsection{The E2 Interface}
+\label{subsubsec:e2}
+
+The E2 interface connects the Near-RT RIC to the radio nodes: the O-DU, the
+O-CU-CP, and the O-CU-UP~\cite{oran_e2gap}. The protocol used on this interface
+is called E2AP (E2 Application Protocol). E2AP runs over SCTP, which is a
+transport protocol similar to TCP but better suited for signaling traffic because
+it supports multiple independent message streams over a single connection.
+
+E2AP organizes its messages into two groups. The first group covers interface
+management: setting up the connection between the Near-RT RIC and a radio node,
+resetting it, updating its configuration, and removing it. These messages are
+exchanged once at startup or when something changes. The second group covers the
+RIC services, which are the operations that xApps use to monitor and control the
+radio network. There are six service types:
+
+\begin{itemize}
+    \item \textbf{REPORT}: the radio node periodically sends measurements to
+    the Near-RT RIC. This is the most common service and is used by KPM xApps
+    to collect performance indicators such as throughput or resource usage.
+    \item \textbf{INSERT}: the radio node pauses an internal procedure and waits
+    for an instruction from the Near-RT RIC before continuing. This is used when
+    an xApp needs to intervene before the node completes an action.
+    \item \textbf{CONTROL}: the Near-RT RIC sends a direct command to the radio
+    node. This is typically used in response to an INSERT notification.
+    \item \textbf{POLICY}: the Near-RT RIC installs a rule in the radio node
+    that the node applies on its own whenever a specific condition occurs.
+    \item \textbf{QUERY}: the Near-RT RIC requests specific information from
+    the radio node without setting up a subscription.
+    \item \textbf{ASSISTANCE}: the radio node asks the Near-RT RIC for help to
+    complete a function it cannot handle on its own.
+\end{itemize}
+
+Each service type is defined by a Service Model (E2SM), which specifies the
+exact messages and data formats for a particular use case. The two service models
+most relevant to this thesis are E2SM-KPM~\cite{oran_e2sm_kpm} and
+E2SM-RC~\cite{oran_e2sm_rc}. E2SM-KPM defines how performance data is collected
+from the radio nodes: which metrics can be requested, how often, and in what
+format. E2SM-RC defines how the Near-RT RIC controls radio procedures such as
+handover decisions and resource allocation.
+
+\subsubsection{The O1 Interface}
+\label{subsubsec:o1}
+
+The O1 interface connects the SMO to all the managed network components: the
+O-DU, the O-CU-CP, the O-CU-UP, and the Near-RT RIC~\cite{oran_o1}. It is the
+management interface of the O-RAN architecture. Every component in the system 
+registers with the SMO, reports its status, and receives configuration commands 
+through the O1 interface.
+
+For configuration, O1 uses NETCONF, which is a standard protocol for managing
+network devices over an encrypted connection. For notifications, it uses HTTP
+over TLS. This means the SMO can push configuration changes to any
+component at any time, and each component can send events back to the SMO as
+soon as something happens.
+
+Under normal conditions, O1 carries six types of messages. Table~\ref{tab:o1_messages}
+lists them with their expected frequency. Two of them are particularly important
+for the work in this thesis.
+
+The first is \texttt{notifyMOIChanges}. Every time a new xApp is registered in
+the Near-RT RIC, the Near-RT RIC sends this notification to the SMO. This means
+that any legitimate xApp that is active on E2 should always have a corresponding
+registration event on O1. If E2 subscription activity appears without a matching
+\texttt{notifyMOIChanges}, the xApp was never properly registered and its
+presence is suspicious.
+
+The second is \texttt{notifyHeartbeat}. Every active component sends this
+message periodically to confirm it is still running. If a component crashes, for
+example because it was overwhelmed by a subscription flooding attack, the
+heartbeat stops. This absence becomes detectable within minutes and can be used
+as a confirmation that something went wrong.
+
+\begin{table}[H]
+    \centering
+    \caption{Expected message types on the O1 interface under normal conditions.}
+    \label{tab:o1_messages}
+    \resizebox{\textwidth}{!}{%
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{p{5.5cm} p{5cm} p{5.5cm}}
+        \toprule
+        \textbf{Message type} & \textbf{When} & \textbf{Typical frequency} \\
+        \midrule
+        \texttt{o1Registration}          & Component startup            & Once, repeated until SMO acknowledges \\
+        \texttt{notifyHeartbeat}         & Periodic                     & Configurable, typically every few minutes \\
+        \texttt{notifyMOIChanges}        & Managed object changes       & On event (e.g., xApp registered) \\
+        \texttt{notifyFileReady}         & After PM data collection     & Every 5-15 minutes \\
+        \texttt{notifyNewAlarm}          & Fault detected               & On event \\
+        \texttt{NETCONF get/edit-config} & SMO configures a node        & On demand from SMO \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\subsubsection{The A1 Interface}
+\label{subsubsec:a1}
+
+The A1 interface connects the Non-RT RIC to the Near-RT RIC~\cite{oran_a1gap}.
+It is the channel through which the Non-RT RIC sends guidance to the Near-RT RIC.
+It uses HTTP over TLS as the underlying transport.
+This guidance takes three forms:
+\begin{enumerate}
+    \item policy management: the Non-RT RIC sends structured policies that describe 
+    optimization objectives, and the Near-RT RIC enforces them through its xApps;
+    \item enrichment information: the Non-RT RIC delivers external data, 
+    such as predictions or context from outside the RAN, to help the Near-RT RIC 
+    make better decisions;
+    \item ML model management: the Non-RT RIC can deploy and update AI models 
+    that xApps use locally. 
+\end{enumerate} 
+
+Table~\ref{tab:a1_messages} lists the messages that normally appear on A1. Before
+sending a policy, the Non-RT RIC queries the Near-RT RIC to find out which policy
+types it supports. It then sends a \texttt{Create policy request} with the
+objective it wants to enforce. The Near-RT RIC periodically reports back whether
+the policy is being enforced or not through \texttt{Notify policy status}
+messages. When the policy is no longer needed, the Non-RT RIC sends a
+\texttt{Delete policy request}.
+
+\begin{table}[H]
+    \centering
+    \caption{Expected message types on the A1 interface under normal conditions.}
+    \label{tab:a1_messages}
+    \resizebox{\textwidth}{!}{%
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{lll}
+        \toprule
+        \textbf{Message type} & \textbf{When} & \textbf{Frequency} \\
+        \midrule
+        Query policy type identifiers & Before creating a policy         & Rare, on demand \\
+        Create policy request         & Non-RT RIC guides Near-RT RIC    & Control loop $>$ 1 second \\
+        Notify policy status          & Enforcement status changes        & Asynchronous, on event \\
+        Deliver EI job result         & Enrichment information available  & Periodic or on event \\
+        Delete policy request         & Policy no longer needed           & On event \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+A1 activity does not automatically follow xApp activity on E2. 
+A policy on A1 is only created when the Non-RT RIC decides it
+is needed, not every time an xApp starts. Simple monitoring xApps, for example,
+often run without any corresponding A1 policy. For this reason, the absence of
+an A1 policy is not always a sign of a problem. However, for advanced services
+such as mobility control or resource management, the Non-RT RIC would normally
+send a policy to guide the xApp's decisions. If such an xApp is active on E2
+for an extended period without any A1 policy, it is worth investigating.
+
+There is also a dependency between A1 and E2 that goes in the other direction.
+When the Non-RT RIC creates an A1 policy, the Near-RT RIC may respond by setting
+up one or more E2 subscriptions to collect the data it needs to enforce the
+policy. When the policy is later deleted, those E2 subscriptions are removed as
+well~\cite{oran_a1ucr}. This link between A1 policies and E2 subscriptions is
+one of the cross-interface correlations that this thesis uses to detect anomalies.
+
+\subsection{Cross-Interface Dependencies}
+\label{subsec:cross_interface}
+
+The three interfaces serve different purposes, but they are functionally
+linked~\cite{oran_oad}. A service active on E2 always leaves a corresponding
+trace on O1, and often on A1 as well.
+
+The connection between E2 and O1 is the strongest one. O1 handles the FCAPS
+management functions for every component in the system. This means that any
+component active on E2 is also registered and managed through O1. Its activity
+shows up on O1 in the form of performance measurements, heartbeat signals, or
+registration events. If something is happening on E2 but there is no
+corresponding trace on O1, that is a contradiction. The component would have
+to be active without being managed, which the O-RAN architecture does not allow.
+
+The connection between E2 and A1 is less strict. Advanced services on E2, such
+as mobility control or resource management, are typically guided by an A1 policy
+from the Non-RT RIC. But the standard does not require a policy for every E2
+service. A KPM monitoring xApp, for example, can collect performance data without
+any A1 involvement. So the absence of an A1 policy does not automatically mean
+something is wrong. For advanced services, however, it is suspicious.
+
+The O-RAN standard also states that the Non-RT RIC and the Near-RT RIC should
+correlate UE-related events from both E2 and O1 to keep their view of the network
+consistent~\cite{oran_oad}. In practice, this means that the number of users being
+monitored through E2 subscriptions should match the number of active users
+reported in O1 performance counters. If the two numbers diverge significantly,
+something unusual is happening in the network.
+
+\subsubsection{Cross-Interface Service Profiles}
+\label{subsubsec:service_profiles}
+
+By combining the expected behavior on all three interfaces, it is possible to
+define a service profile for each O-RAN service. This represents a description of what messages
+are expected on E2, O1, and A1 simultaneously when a service is running normally.
+The following describes the lifecycle of a KPM monitoring xApp as an example.
+
+\begin{description}
+    \item[xApp instantiated.] When the xApp is created and registered in the
+    Near-RT RIC, the only visible event is on O1: a \texttt{notifyMOIChanges}
+    message is sent to the SMO to signal that a new managed object has been
+    created. Nothing happens on E2 or A1 at this point.
+
+    \item[xApp requests a subscription.] The xApp sends a
+    \texttt{RIC SUBSCRIPTION REQUEST} on E2 and receives a
+    \texttt{RIC SUBSCRIPTION RESPONSE} from the E2 node. There is no
+    corresponding message on O1 or A1 at this stage.
+
+    \item[Non-RT RIC sends guidance (optional).] If the Non-RT RIC decides
+    that the xApp needs policy guidance, it sends a \texttt{Create policy request}
+    on A1. This step does not always happen: simple monitoring xApps often
+    operate without any A1 involvement.
+
+    \item[xApp running normally.] Once the service is active, the traffic on
+    each interface follows a stable and predictable pattern. On E2, the xApp
+    receives one \texttt{RIC INDICATION} per Reporting Period. The rate is
+    constant, but the payload grows with the number of monitored users. On O1,
+    the Near-RT RIC sends periodic \texttt{notifyHeartbeat} messages and
+    \texttt{notifyFileReady} notifications every 5 to 15 minutes. On A1, the
+    policy status is reported as ENFORCED and only changes if network conditions
+    change significantly. This steady state is the baseline against which
+    anomalies can be detected.
+
+    \item[Network conditions change.] The rate of \texttt{RIC INDICATION}
+    messages on E2 stays the same, but the values inside them change. On O1,
+    a \texttt{notifyNewAlarm} may appear if a fault is detected. On A1, the
+    policy status may change to NOT\_ENFORCED.
+
+    \item[xApp removed.] When the xApp is shut down, three things happen: a
+    \texttt{RIC SUBSCRIPTION DELETE} on E2, a \texttt{notifyMOIChanges} on O1
+    signaling the removal of the xApp object, and a \texttt{Delete policy request}
+    on A1.
+\end{description}
+
+\subsubsection{Cross-Interface Attack Signatures}
+\label{subsubsec:attack_signatures}
+
+The cross-interface service profiles also make it possible to define what an
+attack looks like across all three interfaces at once. Under normal conditions,
+each xApp sends one \texttt{RIC SUBSCRIPTION REQUEST} and then receives periodic
+\texttt{RIC INDICATION} messages at a stable rate. During the subscription
+flooding attack ~\cite{klement2025endless}, this pattern breaks
+down in a way that is visible on all three interfaces simultaneously.
+
+\begin{description}
+    \item[On E2.] Instead of a single subscription request followed by stable
+    indications, the attacker sends \texttt{RIC SUBSCRIPTION REQUEST} messages
+    in a continuous loop without ever sending a corresponding
+    \texttt{RIC SUBSCRIPTION DELETE}. The rate keeps growing until the Near-RT
+    RIC runs out of resources and crashes.
+
+    \item[On O1.] A legitimate xApp always generates a \texttt{notifyMOIChanges}
+    event when it registers. The malicious subscriptions generate no such event,
+    so the growing E2 activity has no corresponding trace on O1. After the crash,
+    the \texttt{notifyHeartbeat} messages from the Near-RT RIC stop arriving
+    entirely.
+
+    \item[On A1.] The Non-RT RIC has no knowledge of the malicious subscriptions
+    because they were never established through the normal policy process. There
+    is no \texttt{Create policy request} on A1 and no policy status feedback.
+    The A1 interface is completely silent while E2 traffic keeps growing.
+
+    \item[Cross-interface inconsistency.] As the subscription count grows on E2,
+    the number of active users reported in O1 performance counters stays
+    completely stable. This inconsistency between E2 and O1 is a clear sign
+    that something is wrong, even before the crash occurs.
+\end{description}
+
+The point is that none of these signals alone is sufficient to confirm an
+attack. A spike in E2 subscription requests could be a legitimate burst of
+activity. A missing heartbeat could be a temporary network issue. But the
+combination of all four signals together is something no legitimate service can
+produce. This is what makes cross-interface correlation essential for detecting attacks.
+
+
+\section{Security in O-RAN}
+\label{sec:oran_security}
+
+
+This section describes the main attack surfaces and reviews the existing
+security approaches.
+
+\subsection{Attack Surface}
+\label{subsec:attack_surface}
+
+The O-RAN attack surface can be divided into three categories.
+
+The first is the \textbf{open interfaces}. In a traditional RAN, the interfaces
+between components were proprietary and not publicly documented. In O-RAN, they
+are standardized and openly specified. This is necessary for multi-vendor
+interoperability, but it also means that anyone who knows the specification can
+craft valid messages and send them to the network. An attacker who gains access
+to the network does not need to reverse-engineer the protocol since the specification
+is public. This makes it possible to craft messages that conform to the protocol
+but carry malicious content or exploit implementation bugs in a specific vendor's
+software.
+
+The second is \textbf{third-party xApps}. In traditional RANs, only the
+infrastructure vendor could deploy software on the base station. In O-RAN, any
+third party can develop an xApp and load it into the Near-RT RIC at runtime.
+Once loaded, the xApp has direct access to the E2 interface. It can subscribe
+to data from radio nodes, receive sensitive network measurements, and send control
+commands that affect how the radio network behaves. A malicious or compromised
+xApp can abuse this access in ways that are difficult to distinguish from normal
+behavior, since the messages it sends are technically valid according to the
+protocol. Hung et al.~\cite{anomaly_near_rt_ric} also note that xApps and E2
+nodes produced by third parties may introduce security risks if they do not fully
+comply with the specifications.
+
+The third is \textbf{multi-vendor deployments}. When components from different
+vendors are combined in the same network, each vendor is responsible for the
+security of its own component. Sun et al.~\cite{spotlight2024} observe that
+coordinating components from different vendors increases operational complexity
+significantly. A simple misconfiguration at the boundary between two vendor
+components can cause performance degradation or downtime, and identifying which
+component is responsible is much harder than in a single-vendor deployment. The
+O-RAN WG11 also notes that in a multi-vendor environment, security monitoring
+functions require standardized metadata to correlate events across different
+vendors~\cite{oran_csm}. Without this standardization, cross-vendor anomaly
+detection is not possible. Finally, opening the network to multiple vendors also
+increases the risk of supply chain vulnerabilities. Software components from different
+sources may contain hidden vulnerabilities or malicious code that is hard to detect before deployment.
+
+\subsection{Threat Model}
+\label{subsec:threat_model}
+
+Before describing the proposed approach, it is useful to define what kind of
+attacks we want to detect and what assumptions we make about the attacker. This
+clarifies why MUD profiles are a suitable tool for this problem.
+
+\subsubsection{Attacker Model}
+
+We consider two types of attacker. The first is a \textbf{malicious or compromised
+component}. Any of the O-RAN components (e.g., xApp, O-DU, O-CU-CP)
+may behave in ways that violate the
+specification. A malicious component can send messages that are valid according
+to the protocol but violate the expected behavior: for example, sending
+subscription requests in a continuous loop, or sending control commands without
+having received a prior INSERT indication.
+
+The second is an \textbf{external attacker with network access}. Because the
+O-RAN interfaces are standardized and publicly documented, anyone who can inject
+packets on the network can craft messages that conform to the protocol. This
+attacker can replay previously captured valid messages at high rate, or send
+repeated E2 SETUP REQUESTs to consume the resources of the Near-RT RIC.
+
+In both cases, the attacker is assumed to know the O-RAN specifications and to
+be capable of sending valid messages. The attacks we target are not
+based on exploiting implementation bugs, but on abusing the protocol in ways that
+the standard does not prevent.
+
+\subsubsection{Attacks in Scope}
+
+We focus on attacks that are detectable by observing the sequence and type of
+messages on the E2, O1, and A1 interfaces. The threat model covers four
+categories:
+\begin{enumerate}
+    \item \textbf{Message flooding.} The attacker sends a large number of valid messages
+    in a short time to consume the resources of a component. For
+    example the E2 subscription flooding attack (CVE-2024-34034)~\cite{klement2025endless},
+    in which a malicious xApp sends repeated RIC SUBSCRIPTION REQUESTs without ever
+    sending a DELETE. A similar attack can target the E2 SETUP procedure or the O1
+    management interface~\cite{dos_collector}. These attacks are detectable because
+    they violate the expected message sequence defined by the O-RAN standard.
+
+    \item \textbf{Out-of-sequence messages.} The attacker sends messages in an order the
+    protocol does not allow. For example, a RIC CONTROL REQUEST sent without a prior
+    INSERT INDICATION, or a RIC INDICATION received before any subscription has been
+    established. These violations are detectable by checking each message
+    against the sequence that the standard defines as correct.
+
+    \item \textbf{Unauthorized message types.} The attacker sends a message type that the
+    component is not authorized to use. For example, a KPM xApp sending a RIC CONTROL
+    REQUEST, which is only authorized for xApps that implement the RC service model.
+    This requires knowing not just the protocol, but the specific role of each
+    component, which is exactly what a MUD profile captures.
+
+    \item \textbf{Replay attacks.} The attacker captures a valid message sequence and
+    replays it at high rate. Each individual message is valid, but the sequence as a
+    whole is not, because messages arrive in a context where they are no longer
+    expected.
+\end{enumerate}    
+
+These four categories share a common property: they all produce a sequence of
+messages that deviates from what the O-RAN standard defines as correct behavior.
+MUD profiles are well suited to detect this class of attacks because they encode
+exactly this type of information: which messages a component is authorized to send and
+receive, and in which order.
+
+\subsection{Known Attacks}
+\label{subsec:known_attacks}
+
+Many papers have demonstrated several concrete attacks against O-RAN.
+
+Klement et al.~\cite{klement2025endless} demonstrated a subscription flooding
+attack against the Near-RT RIC on the E2 interface. The E2AP protocol has no
+built-in limit on how many subscription requests an xApp can send. A malicious
+xApp exploits this by sending subscription requests in a continuous loop without
+ever canceling them. The Near-RT RIC keeps allocating resources for each request
+until it runs out of memory and crashes. The attack was demonstrated on the
+FlexRIC implementation and registered as CVE-2024-34034, CVE-2024-34035, and
+CVE-2024-34036~\cite{cve2024}. What makes it particularly dangerous is that each
+individual subscription request is a valid E2AP message. A system that only checks
+protocol conformance would not flag it.
+
+Against the O1 interface, the authors attacked the OSC SMO implementation~\cite{dos_collector}. 
+The authors tested five attack classes:
+\begin{enumerate}
+ \item sending large volumes of syntactically valid VES events 
+ (such as fault notifications or heartbeats) to
+overload the validation and database writing process;
+\item resource exhaustion through messages with large payloads designed to 
+consume memory and CPU;
+\item malicious traffic was distributed across multiple sources to avoid 
+triggering per-source thresholds;
+\item a variant of payload chunking that fragments the payload to bypass input checks;
+\item sleeper attack designed to activate only under specific conditions.
+\end{enumerate}
+
+All five attacks produced significant degradation. CPU usage increased by a factor
+of five and end-to-end processing times by a factor of twenty. In the worst cases,
+the VES Collector endpoint crashed entirely.
+
+Hung et al.~\cite{anomaly_near_rt_ric} tested their detection system against four
+CVEs that affected the E2 interface: 
+\begin{enumerate}
+    \item CVE-2023-41628 was caused by sending
+    message sequences that the E2AP specification does not allow. The E2 termination
+    could not handle them and crashed;
+    \item CVE-2023-41627 involved a malicious xApp that sent fake routing tables to the
+    Near-RT RIC. The effect was that packets meant for other xApps were redirected
+    to the attacker and caused data loss;
+    \item CVE-2023-40997 send packets with corrupted headers and payloads and
+    crashed the E2 termination;
+    \item CVE-2023-40998 puts a negative number in the field that
+    specifies the packet size, which caused the system to crash.
+\end{enumerate}
+
+\subsection{Existing Security Approaches}
+\label{subsec:existing_approaches}
+
+The existing approaches to O-RAN security can be devided into two categories: machine
+learning based anomaly detection and specification based approaches. Both have
+shown results, but both also have limitations that motivate the work in this
+thesis.
+
+\subsubsection{Machine Learning Based Approaches}
+
+Machine learning based approaches work by observing the network during normal
+operation, learning what normal behavior looks like, and flagging deviations
+as potential attacks.
+
+SpotLight~\cite{spotlight2024} is a examples of this
+approach. It is a distributed anomaly detection framework designed to run
+simultaneously at the edge (on the RAN) and in the cloud. It uses
+pipeline divided in two stages. The first stage, called JVGAN, runs at the edge and is trained only
+on normal traffic. It learns the distribution of normal data and flags potential
+anomalies for further analysis. The second stage, called MRPI, runs in the cloud
+and treats suspicious data points as if they were
+missing values and tries to reconstruct them. If the reconstruction fails, the
+point is confirmed as an anomaly. Because SpotLight is trained only on normal
+data, it can detect attack types it has never seen before. In their experiments 
+on a realistic O-RAN testbed, it achieves an average F1-score of 0.94 and reduces 
+the bandwidth needed to send monitoring data by four to seven times by filtering 
+normal data at the edge.
+
+Other works focus on more specific scenarios. Chang et al.~\cite{packet_continuity}
+use LSTM, BiLSTM, and CNN-LSTM models to detect DDoS attacks on the Open
+Fronthaul interface. Their approach is based on the observation that legitimate
+packet flows have a predictable temporal continuity, and that DDoS traffic breaks
+this pattern. Azkaei et al.~\cite{ml_anomaly_oran} apply Random Forest, AutoEncoder,
+and Isolation Forest models to KPIs collected from serving and neighboring cells,
+with the goal of predicting performance drops before they affect users.
+Soleymani et al.~\cite{ddos_xapp} propose a defense that operates at two levels
+inside the O-RAN architecture: a dApp at the platform level and an xApp at the
+application level, both using LSTM and CNN models to identify malicious traffic.
+
+These approaches have produced promising results, but they share some
+limitations. They require training data that represents normal network behavior,
+which means they need to be retrained whenever the network configuration changes.
+They are also typically focused on a single interface or a single type of KPI.
+None of them considers what is happening on E2, O1, and A1 at the same time,
+or uses the correlations between interfaces to improve detection.
+
+\subsubsection{Specification Based Approaches}
+
+Specification based approaches take a different direction. They derive the expected behavior of each component
+directly from the protocol specification and flag any message or sequence that
+deviates from it. This avoids the need for training data. When it flags something, 
+the reason is always a specific rule from the specification.
+
+The most relevant example for this thesis is the system proposed by Hung et
+al.~\cite{anomaly_near_rt_ric}, which monitors E2AP traffic inside the Near-RT
+RIC. The system is organized into four modules. The first decodes incoming E2AP
+and RMR packets for analysis. The second is a Finite State Machine (FSM) module
+that checks whether each message sequence follows the transitions allowed by the
+E2AP specification. If a message arrives out of order, for example a subscription
+request that arrives twice without a delete in between, the module blocks it
+immediately and marks the component as invalid. Then it sends an alarm to the SMO
+through O1. The authors chose FSMs over machine learning for this task because
+they are faster and more accurate at detecting invalid message sequences. The third
+module checks packet format and monitors traffic volume using dynamic thresholds
+to detect flooding attacks. The fourth module handles logging and alarm delivery.
+The system was tested against the four CVEs described in the previous section
+and adds only 3.29\% latency overhead in normal conditions.
+
+Despite its strengths, this system covers only the E2 interface. It does not
+look at O1 or A1, and it cannot detect attacks that use individually valid
+messages at an anomalous rate or without the expected cross-interface signals.
+This is the gap that this thesis addresses: combining behavioral profiles
+for all three interfaces with cross-interface correlation rules to detect attacks
+that are invisible when looking at any single interface alone.
+
+
+
+\section{Manufacturer Usage Description}
+\label{sec:mud}
+
+
+The Manufacturer Usage Description (MUD) standard, defined by RFC
+8520~\cite{rfc8520}, gives manufacturers a way to formally describe what their
+devices are supposed to do on the network. The manufacturer writes a file that lists 
+exactly which protocols, ports, and endpoints the device is allowed to use. 
+Anything not in the list is blocked by default. MUD was originally designed for IoT 
+devices, but the same principle applies to any component whose network behavior is 
+predictable and well defined.
+
+\subsection{How MUD Works}
+\label{subsec:mud_workflow}
+
+The MUD framework involves six components~\cite{rfc8520}.
+
+The \textbf{MUD file} is a JSON document that describes the authorized network
+behavior of a device as an access control list (ACL). It specifies which
+protocols, ports, and communication endpoints the device is allowed to use, and
+implicitly denies everything else. The file is structured according to the YANG
+data model and signed by the manufacturer.
+
+The \textbf{MUD file server} hosts the MUD file and makes it available at a
+fixed URL called the \textbf{MUD URL}. The device stores this URL internally
+and sends it to the network when it connects, using DHCP, LLDP, or an X.509
+certificate.
+
+The \textbf{MUD manager} is the component that actually processes the file. When
+it receives the MUD URL from the network, it fetches the file from the server,
+verifies the signature, and translates the access control rules into
+configuration commands for the enforcement point.
+
+The \textbf{Network Access Device (NAD)} is the enforcement point. It sits
+between the device and the rest of the network and blocks any traffic that does
+not match the device's profile.
+
+The \textbf{AAA server} handles authentication and authorization when the device
+first connects.
+
+When a device connects, it sends its MUD URL
+to the NAD. The NAD forwards the URL to the MUD manager, which fetches the
+profile and configures the NAD with the corresponding rules. From that point on,
+the NAD enforces the profile automatically.
+
+\subsection{MUD File Structure}
+\label{subsec:mud_structure}
+
+A MUD file defines two ACLs~\cite{rfc8520}: one that describes the traffic generated by the device
+(\texttt{from-device-policy}) and another that specifies the traffic the device is
+allowed to receive (\texttt{to-device-policy}). Each ACL is composed of a list of
+Access Control Entries (ACEs), where every ACE contains a matching condition and
+the corresponding action to apply (for example, allowing or blocking the traffic).
+These conditions can include different parameters: the IP protocol,
+source and destination ports, domain names, and other optional extensions.
+
+The MUD standard has a number of abstraction mechanisms to simplify the definition 
+of common communication policies. It is possible to define more general rules.
+For example, a device can be configured to communicate only with servers from 
+the same manufacturer or only with other devices within the local network.
+
+
+\subsection{MUD in IoT Security}
+\label{subsec:mud_iot}
+
+MUD can be applied to improve the security
+of IoT devices. Some works focus on generating MUD profiles automatically, 
+others explore how these profiles can be used for threat detection, 
+and others look at how they can be managed when multiple devices coexist 
+in the same network.
+
+One of the main challenges is the creation of accurate MUD profiles. Hamza
+et al.~\cite{clear_as_mud} proposed MUDgee, a tool that generates MUD profiles
+automatically by analyzing the network traffic of a device during normal
+operation. The tool takes a packet capture as input and processes it through a
+virtual switch that inspects the headers of each packet. Then it extracts the TCP and
+UDP flows, and converts them into ACEs. The experiment monitors 28 IoT devices
+over six months. It shows that the generated profiles describe the
+expected behavior of a device accurately enough to detect anomalies
+with a low false positive rate.
+
+Once a MUD profile is available, it can be used for purposes beyond traffic
+filtering. Zangrandi et al.~\cite{mud_stepping_out} focused on the traffic that 
+the profile rejects, which they call MUD-Rejected Traffic (MRT). 
+Their idea is that rejected traffic may contain useful information about malicious
+activities. They collected MRT logs over time and grouped similar anomalous flows 
+into signatures. After comparing them across different deployments, they identified 
+attack patterns.
+
+Another problem arises when several IoT devices, each with its own MUD profile,
+are deployed in the same network. The access control rules of different profiles
+can conflict with each other because one profile may allow a communication that another
+profile denies. Andalibi et al.~\cite{mud_visualizer} developed MUD-Visualizer, 
+a tool that merges the ACEs of multiple MUD profiles
+and detects conflicts before deployment. Their evaluation showed that the approach
+scales to hundreds of MUD files and can run on a standard personal computer.
+
+
+\section{Formal Methods}
+\label{sec:formal_methods}
+
+
+This section introduces the formal methods used in this thesis to verify the
+correctness of MUD profiles: Linear Temporal Logic and Kripke structures.
+
+\subsection{Linear Temporal Logic}
+\label{subsec:ltl}
+
+Linear Temporal Logic (LTL) is a formal language used to describe how events
+evolve over time~\cite{rsa_ltl}. It introduces temporal operators that make it
+possible to reason about the order in which events occur in a sequence. An LTL
+formula is evaluated over an infinite sequence of states
+$\rho = s_0, s_1, s_2, \ldots$, where each state $s_i$ represents the set of
+propositions that are true at that point. The main temporal operators are:
+
+\begin{itemize}
+    \item $\mathbf{G}\,\phi$ (Globally): $\phi$ must hold at every point in
+    the sequence.
+    \item $\mathbf{F}\,\phi$ (Finally): $\phi$ must hold at some point in the
+    future.
+    \item $\phi\,\mathbf{U}\,\psi$ (Until): $\phi$ must hold at every point
+    until $\psi$ becomes true, and $\psi$ must eventually become true.
+    \item $\phi\,\mathbf{W}\,\psi$ (Weak Until): like Until, but $\psi$ is not
+    required to eventually become true.
+    \item $\mathbf{X}\,\phi$ (Next): $\phi$ must hold at the next point in the
+    sequence.
+\end{itemize}
+
+These operators can be combined with standard logical connectives (negation,
+conjunction, disjunction, implication) to express complex temporal properties.
+For example, the formula $\mathbf{G}(p \rightarrow \mathbf{F}\,q)$ states that
+whenever $p$ holds, $q$ must eventually hold afterwards.
+
+LTL was chosen because the data in this thesis consists of discrete sequences
+of messages. The messages exchanged on the O-RAN interfaces are discrete events
+that happen one after another, and LTL is designed exactly for this kind of data since
+it reasons about the order in which events occur in a sequence.
+
+\subsection{Kripke Structures}
+\label{subsec:kripke}
+
+A Kripke structure is a mathematical model used to represent the possible
+behaviors of a system as a directed graph~\cite{rsa_ltl}. It is formally defined
+as a tuple $M = (S, s_0, T, AP, L)$, where:
+
+\begin{itemize}
+    \item $S$ is a finite set of states,
+    \item $s_0 \in S$ is the initial state,
+    \item $T \subseteq S \times S$ is the transition relation (the set of edges),
+    \item $AP$ is a set of atomic propositions,
+    \item $L: S \rightarrow 2^{AP}$ is a labeling function that assigns to each
+    state the set of atomic propositions that are true in that state.
+\end{itemize}
+
+A path through the Kripke structure is an infinite sequence of states
+$\rho = s_0, s_1, s_2, \ldots$ such that $(s_i, s_{i+1}) \in T$ for all $i$.
+LTL formulas are evaluated on these paths: a formula $\phi$ is satisfied by the
+structure $M$ if it holds on all paths starting from $s_0$.
+
+In this thesis, Kripke structures are built directly from the FSM states and
+transitions extracted from the MUD profiles. Each FSM state becomes a node in
+the graph, each authorized transition becomes an edge, and each node is assigned
+a set of semantic labels that describe what is true in that state. For example,
+a state named \texttt{OPERATIONAL} receives the label \texttt{e2\_connected},
+and a state named \texttt{SUBSCRIBED} receives the label \texttt{subscribed}.
+LTL formulas are then checked against these Kripke structures to verify that the
+MUD profiles respect the behavioral rules extracted from the O-RAN standard.
+
+\subsection{Rule Status Assessment}
+\label{subsec:rsa}
+
+The Rule Status Assessment (RSA) framework, introduced by Brindise and
+Langbort~\cite{rsa_ltl}, is a method for evaluating LTL rules in a more
+detailed way. When checking an LTL formula on a trace, the standard approach
+gives a single answer: the formula holds or it does not. RSA, on the other hand,
+assigns a status to each rule at each point in time.
+The four possible statuses are: \textbf{Active} (the rule has been triggered
+and the system is waiting for the consequence), \textbf{Satisfied} (the rule
+has been completed), \textbf{Inactive} (the rule has not been triggered yet
+or was already completed), and \textbf{Violated} (the rule has been broken).
+
+To produce these statuses, RSA breaks each LTL formula into a tree of
+subformulas and evaluates each part separately using a dedicated module for
+each LTL operator.
+
+The framework was originally developed for autonomous systems like robots, 
+to monitor and explain their behavior on recorded event
+traces. It was not designed for network protocols or security profiles. In this
+thesis, we borrow the same idea to check
+whether the properties derived from the O-RAN standard are satisfied
+by the MUD profiles we generate.

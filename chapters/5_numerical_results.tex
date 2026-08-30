@@ -1,0 +1,977 @@
+\chapter{Numerical Results}
+\label{chap:numerical_results}
+
+This chapter presents the experimental evaluation of the framework. It covers
+the MUD profile generation results, the LTL formal verification results, the
+conformance testing on real O-RAN traffic, and the deployment architecture.
+
+
+\section{MUD Profile Generation}
+\label{sec:eval_mud}
+
+
+\subsection{Experimental Setup}
+\label{subsec:mud_setup}
+
+The experimental evaluation is run on
+a laptop with Ubuntu 24. No physical radio hardware is required and all
+components run as software processes on the same machine.
+
+The testbed uses FlexRIC~\cite{flexric}, an open-source O-RAN stack that includes a Near-RT RIC, an E2 node emulator, and a set of
+xApps. 
+For this evaluation, the KPM Monitor xApp was used, which subscribes to performance measurements 
+from the E2 node and receives periodic KPI reports.
+The capture required four processes running simultaneously in separate
+terminals:
+
+\begin{itemize}
+    \item the Near-RT RIC, which listens for incoming E2 connections.
+    \item the E2 node emulator, which connects to the RIC and completes the
+    E2 Setup procedure.
+    \item the KPM xApp, which subscribes to KPI data and receives periodic
+    performance measurements.
+    \item tcpdump, which records all SCTP traffic
+    and saves it to a PCAP file.
+\end{itemize}
+
+The capture produced a PCAP file that serves as baseline for legitimate
+traffic. It contains a complete KPM service lifecycle: E2 Setup, RIC Subscription 
+Request and Response, four rounds of RIC INDICATION messages 
+and a RIC Subscription Delete.
+
+\textbf{MUDgee baseline.} MUDgee~\cite{clear_as_mud} is the reference tool for
+automatic MUD profile generation from network traffic. It required three modifications
+to be able to use it for O-RAN: 
+
+\begin{itemize}
+    \item MUDgee identifies devices by MAC
+    address, but since all FlexRIC components run on the same machine and
+    communicate through the address 127.0.0.1, all packets carry the same MAC
+    address (00:00:00:00:00:00). The MAC address filter was replaced with an
+    IP address filter that uses 127.0.0.1.
+
+    \item MUDgee only handles TCP and UDP traffic.
+    E2AP runs over SCTP (protocol 132), so the packet processing logic was
+    extended to extract the source and destination port numbers from SCTP
+    packets.
+
+    \item MUDgee normally determines direction
+    by comparing MAC addresses, which is not possible since all components share
+    the same address. The destination port was used to determine the direction:
+    packets going to port 36421 are sent by the xApp, and packets coming from
+    that port are received by the xApp.
+\end{itemize}
+
+After these modifications, MUDgee produced a valid profile with the
+correct protocol (SCTP) and port number. However, it contains no
+information about E2AP message types, RAN Function IDs, or FSM states. It
+captures the network level behavior but cannot support
+application layer attack detection on its own.
+
+\subsection{Ground Truth}
+
+The ground truth is the reference against which all profiles are evaluated. For
+each component and interface combinations it specifies which messages the
+component is authorized to send and which it is authorized to receive. We derive it
+by reading the O-RAN specification documents and manually listing the
+messages associated with each component's role in each procedure.
+
+\textbf{E2 interface.}
+Table~\ref{tab:gt_e2} lists the messages associated with each component on the E2 interface.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.7}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{|p{3.5cm}|p{7cm}|p{7cm}|}
+        \hline
+        \textbf{Component} & \textbf{Messages sent} & \textbf{Messages received} \\
+        \hline
+        RAN nodes \newline (O-DU, O-CU-CP, O-CU-UP) &
+            E2 SETUP REQUEST, RIC INDICATION (REPORT/INSERT), RIC SUBSCRIPTION RESPONSE/FAILURE, RIC CONTROL ACK/FAILURE, RIC QUERY RESPONSE, RIC SERVICE UPDATE &
+            E2 SETUP RESPONSE, RIC SUBSCRIPTION REQUEST/DELETE, RIC CONTROL REQUEST, RIC QUERY REQUEST \\
+        \hline
+        Near-RT RIC &
+            E2 SETUP RESPONSE, RIC SUBSCRIPTION REQUEST/DELETE, RIC CONTROL REQUEST, RIC QUERY REQUEST &
+            E2 SETUP REQUEST, RIC INDICATION, RIC SUBSCRIPTION RESPONSE/FAILURE, RIC CONTROL ACK/FAILURE, RIC SERVICE UPDATE \\
+        \hline
+        xApp KPM &
+            RIC SUBSCRIPTION REQUEST, RIC SUBSCRIPTION DELETE REQUEST &
+            RIC INDICATION (REPORT), RIC SUBSCRIPTION RESPONSE/FAILURE, RIC SUBSCRIPTION DELETE RESPONSE \\
+        \hline
+        xApp RC &
+            RIC SUBSCRIPTION REQUEST, RIC SUBSCRIPTION DELETE REQUEST, RIC CONTROL REQUEST, RIC QUERY REQUEST &
+            RIC INDICATION (REPORT/INSERT), RIC CONTROL ACK/FAILURE, RIC QUERY RESPONSE, RIC SUBSCRIPTION RESPONSE/FAILURE \\
+        \hline
+    \end{tabular}}
+    \vspace{7pt}
+    \caption{Ground truth for the E2 interface.}
+    \label{tab:gt_e2}
+\end{table}
+
+\newpage
+
+\textbf{O1 interface.}
+Table~\ref{tab:gt_o1} lists the messages associated with each component on the O1 interface.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.7}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{|p{3.5cm}|p{7cm}|p{7cm}|}
+        \hline
+        \textbf{Component} & \textbf{Messages sent} & \textbf{Messages received} \\
+        \hline
+        RAN nodes \newline (O-DU, O-CU-CP, O-CU-UP) &
+            \texttt{o1Registration}, \texttt{notifyHeartbeat}, \texttt{notifyMOIChanges}, \texttt{notifyFileReady} &
+            \texttt{NETCONF get/edit-config} \\
+        \hline
+        Near-RT RIC &
+            \texttt{o1Registration}, \texttt{notifyHeartbeat}, \texttt{notifyMOIChanges}, \texttt{notifyFileReady}, \texttt{notifyNewAlarm} &
+            \texttt{NETCONF get/edit-config}, software management commands \\
+        \hline
+        SMO &
+            \texttt{NETCONF get/edit-config}, software download/reset commands &
+            \texttt{o1Registration}, \texttt{notifyHeartbeat}, \texttt{notifyMOIChanges}, \texttt{notifyFileReady}, \texttt{notifyNewAlarm} \\
+        \hline
+    \end{tabular}}
+    \vspace{7pt}
+    \caption{Ground truth for the O1 interface.}
+    \label{tab:gt_o1}
+\end{table}
+
+\textbf{A1 interface.}
+Table~\ref{tab:gt_a1} lists the messages associated with each component on the A1 interface.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.7}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{|p{3.5cm}|p{7cm}|p{7cm}|}
+        \hline
+        \textbf{Component} & \textbf{Messages sent} & \textbf{Messages received} \\
+        \hline
+        Near-RT RIC &
+            Notify policy status, Query EI type, Create/Delete EI job &
+            Create/Update/Delete policy, Deliver EI job result, Notify EI job status \\
+        \hline
+        Non-RT RIC &
+            Create/Update/Delete policy, Deliver EI job result, Notify EI type status &
+            Notify policy status, Query EI type identifiers, Create/Delete EI job \\
+        \hline
+        xApp KPM &
+            (none) &
+            Notify policy status \\
+        \hline
+        xApp RC &
+            (none) &
+            Create/Update/Delete policy, Notify policy status \\
+        \hline
+    \end{tabular}}
+    \vspace{7pt}
+    \caption{Ground truth for the A1 interface.}
+    \label{tab:gt_a1}
+\end{table}
+
+
+\subsection{Results}
+\label{subsec:mud_results}
+
+\subsubsection{LLM Comparison}
+
+As a first step, three LLMs were compared on the KPM xApp on E2 to decide which
+one to use for the full generation. The evaluation used
+a script that takes a MUD profile and a component/interface pair as input and
+compares the profile against the ground truth. For each direction (sent and
+received), it computes the set of messages present in the profile, the set
+missing from the ground truth, and the set of extra messages not in the ground
+truth. It then calculates a simple percentage score as the fraction of expected
+messages correctly classified.
+
+The three models were given the same prompt, but with different access to the
+specification documents. The prompt asked each model to generate a MUD profile 
+for the KPM xApp on E2 following the RFC 8520 structure extended with the O-RAN 
+fields, using only the provided specification text and not its own general knowledge. 
+NotebookLM had direct access to all nine O-RAN
+specification PDFs uploaded to its notebook. ChatGPT and Gemini, whose free
+versions did not support uploading multiple documents, received a
+text summary extracted from the O-RAN documentation. This summary
+was much more compact than the full specifications, which means the two models
+had less context to work with.
+
+ChatGPT reached 55.6\% because it placed the from-device messages in
+the wrong direction: they ended up in \texttt{to-device-policy} instead of
+\texttt{from-device-policy}. The messages were correct but the classification
+was wrong. Gemini reached 88.9\% but included two extra messages that belong to
+the E2 node rather than the xApp. NotebookLM also reached 88.9\% but with no
+direction errors and no extra messages.
+
+The choice to use NotebookLM for all subsequent generation was based on both the
+accuracy of the results and the completeness of the context. Having direct access to
+the full specification documents rather than a condensed summary reduces the risk
+of missing messages or misclassifying directions.
+
+\subsubsection{Evaluation Metric}
+
+We used a composite metric based on Jaccard similarity to compare the profiles 
+produced by all approaches against the ground truth. The Jaccard similarity
+between two sets $A$ and $B$ is defined as:
+
+\begin{equation}
+    J(A, B) = \frac{|A \cap B|}{|A \cup B|}
+\end{equation}
+
+It equals 1.0 when the two sets are identical and 0.0 when they have no elements
+in common. Jaccard was chosen over the simpler percentage metric used in the
+initial LLM comparison because it accounts for both missing
+and extra elements. The percentage metric only measures how many expected
+messages are present, but does not penalize profiles that include extra messages
+not in the ground truth. Jaccard treats both errors equally: a profile that
+contains the right messages but also adds wrong ones will score lower than a
+profile that contains only the right messages, which is the correct behavior for
+a security profile where unauthorized messages are as problematic as missing ones.
+
+\subsubsection{Profile Comparison}
+
+The three generation approaches and their combinations were evaluated using a
+script that compares each profile against the ground truth for all 15 component/interface pairs.
+
+The ground truth is stored directly in the script as a Python dictionary
+structured by component and interface. For each combination it contains four
+fields: the list of expected messages sent, the list of expected messages
+received, the expected service types, and the expected FSM states. The script
+also handles the case where a component does not terminate a given interface
+(for example, O-DU does not use A1): in that case the entry is set to
+\texttt{None} and the comparison is skipped.
+
+For each profile, the script extracts the same four fields by reading the ACL
+names and the \texttt{oran-extension} block. ACL names starting with
+\texttt{from-} contain messages sent by the component, and names starting with
+\texttt{to-} contain messages received. Service types and FSM states are read
+from the \texttt{oran-extension} block. The script also checks whether the
+profile declares the SCTP protocol (protocol 132) and a port number, which
+determines the network score. Message names are normalized before comparison
+to handle minor formatting differences between profiles.
+
+The composite score is then computed and
+for each dimension the script reports which elements are present, which are
+missing, and which are extra.
+The composite score is calculated across five dimensions, each weighted
+equally at 20\%:
+
+\begin{itemize}
+    \item \textbf{J-sent}: Jaccard similarity between the messages sent by the
+    component in the profile and in the ground truth.
+    \item \textbf{J-recv}: same for messages received.
+    \item \textbf{J-svc}: Jaccard similarity on the set of service types
+    declared in the profile (REPORT, INSERT, CONTROL, POLICY, QUERY).
+    \item \textbf{J-states}: Jaccard similarity on the set of FSM states
+    declared in the profile.
+    \item \textbf{Network}: a binary score that is 100\% if both the protocol
+    (SCTP, protocol 132) and the port number are declared, 50\% if only the
+    protocol is present, and 0\% if neither is declared.
+\end{itemize}
+
+Table~\ref{tab:mud_comparison} summarizes the Jaccard scores for each approach and their combinations.
+
+\begin{table}[H]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{lcccccr}
+        \hline
+        \textbf{Approach} & \textbf{J-sent} & \textbf{J-recv} &
+        \textbf{J-svc} & \textbf{J-states} & \textbf{Network} &
+        \textbf{Overall} \\
+        \hline
+        MUDgee only      & 0.000 & 0.000 & 1.000 & 0.000 & 100.0\% & 40.0\% \\
+        LLM (NotebookLM) & 0.525 & 0.384 & 1.000 & 1.000 &  50.0\% & 68.2\% \\
+        FSM to MUD       & 0.990 & 1.000 & 1.000 & 1.000 &  50.0\% & 89.8\% \\
+        MUDgee + LLM     & 0.525 & 0.384 & 1.000 & 1.000 & 100.0\% & 78.2\% \\
+        \textbf{MUDgee + FSM} & \textbf{0.990} & \textbf{1.000} &
+        \textbf{1.000} & \textbf{1.000} & \textbf{100.0\%} & \textbf{99.8\%} \\
+        Merge all        & 0.662 & 0.623 & 1.000 & 1.000 & 100.0\% &  85.7\% \\
+        \hline
+    \end{tabular}}
+    \vspace{7pt}
+    \caption{Comparison of MUD profile generation approaches.}
+    \label{tab:mud_comparison}
+\end{table}
+
+\textbf{MUDgee only} achieves a network score of 100\% because it captures the
+actual port used in the deployment, but scores zero on J-sent and J-recv
+because it has no visibility into E2AP message types. 
+The J-svc score of 1.000 for MUDgee reflects a convention adopted in the
+evaluation script: when both the profile and the ground truth declare no
+service types for a given combination, both sets are empty and the score is
+set to 1.0, meaning the two agree on the absence of service types.
+
+\textbf{LLM (NotebookLM)} refers to the profile obtained by generating
+one MUD profile per component/interface combination using NotebookLM and then
+merging them together. It scores 0.525 on J-sent and
+0.384 on J-recv. It reflects the missing and misclassified messages observed
+during the evaluation. It correctly identifies service types and FSM states
+(both 1.000) but does not include port numbers, so the network score is 50\%.
+
+\textbf{FSM to MUD} achieves almost perfect scores on all application-layer
+dimensions. The small gap in J-sent (0.990 rather than 1.000) corresponds to
+minor terminology differences in a small number of messages. It scores 50\% on the network 
+dimension because port numbers are not available from the specification text.
+
+\textbf{MUDgee + LLM} improves the network score to 100\% by adding the port
+information from MUDgee, but the application-layer scores remain limited by
+the quality of the LLM profiles.
+
+\textbf{MUDgee + FSM} achieves a composite score of 99.8\% and is the best
+result overall. It combines the accurate port information from MUDgee with the
+message and state coverage of the FSM approach. This profile is therefore 
+used for the remainder of the thesis.
+
+
+\textbf{Merge all} combines all three sources: MUDgee, the LLM profiles, and
+the FSM profiles. Contrary to what one might expect, this does not improve over
+MUDgee + FSM. The reason is that adding the LLM profiles introduces the same
+misclassified and missing messages observed in the LLM only evaluation, which
+pulls the J-sent and J-recv scores down from 0.990 and 1.000 to 0.662 and
+0.623. The FSM profiles already cover the message types more accurately than
+the LLM profiles, so merging them together only adds noise.
+
+This evaluation shows that no single approach is sufficient on its own. MUDgee
+provides accurate network-level information but cannot capture message types.
+The FSM approach provides accurate message types and state information but
+cannot determine port numbers. Combining the two gives the best result.
+
+
+\section{Controller Deployment Architecture}
+\label{sec:deployment}
+
+
+In a real O-RAN deployment, each MUD controller is installed inside a different
+network component and has visibility only into the traffic that passes through
+that component. A controller in the Near-RT RIC sees E2 and A1 traffic. A
+controller in the SMO sees O1 traffic. A controller in the Non-RT RIC sees A1
+traffic.
+
+Based on this, the MUD profile is split into three specific profiles.
+For each controller, only the ACLs and component entries 
+that correspond to the interfaces it can observe are selected.
+Each profile contains only the rules relevant to its position in the
+architecture, without any information about the interfaces it cannot observe.
+The output is the following:
+
+\begin{itemize}
+    \item \textbf{Near-RT RIC controller profile}: covers the Near-RT RIC,
+    xApp KPM, and xApp RC on both E2 and A1 (12 ACLs). It sits at the intersection 
+    of the E2 and A1 interfaces and can observe both xApp behavior and policy enforcement.
+
+    \item \textbf{SMO controller profile}: covers the SMO, O-DU, O-CU-CP,
+    O-CU-UP, and Near-RT RIC on O1 (10 ACLs). This controller handles the
+    management interface and can detect registration anomalies and unauthorized
+    configuration commands.
+
+    \item \textbf{Non-RT RIC controller profile}: covers the Non-RT RIC on
+    A1 (2 ACLs). This is the simplest profile, as the Non-RT RIC interacts
+    with the rest of the system only through A1.
+\end{itemize}
+
+
+\section{LTL Verification}
+\label{sec:eval_ltl}
+
+
+\subsection{Results}
+\label{subsec:ltl_results}
+
+The model checker described in Chapter~\ref{chap:ltl_verification} was run
+on the three profiles described in Section~\ref{sec:deployment}.
+
+\subsubsection{Near-RT RIC Controller}
+
+All applicable rules in the Near-RT RIC controller profile are satisfied.
+Table~\ref{tab:results_nearrtric} shows the verification results for the Near-RT RIC controller 
+profile, which covers the Near-RT RIC, xApp KPM, and xApp RC on both E2 and A1.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.4}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{llcccccccccccc}
+        \toprule
+        \textbf{Component} & \textbf{Iface} &
+        \textbf{RE1} & \textbf{RE2} & \textbf{RE3} & \textbf{RE4} & \textbf{RE5} &
+        \textbf{RE6} & \textbf{RE7} & \textbf{RE9} & \textbf{RE10} &
+        \textbf{C1} & \textbf{C4} & \textbf{AU1} \\
+        \midrule
+        Near-RT RIC & E2 & SAT & N/A & N/A & N/A & N/A & N/A & N/A & N/A & SAT & N/A & SAT & N/A \\
+        xApp KPM    & E2 & N/A & SAT & N/A & SAT & SAT & SAT & SAT & SAT & N/A & N/A & N/A & SAT \\
+        xApp RC     & E2 & N/A & SAT & SAT & SAT & SAT & N/A & SAT & SAT & N/A & SAT & N/A & SAT \\
+        Near-RT RIC & A1 & N/A & N/A & N/A & N/A & N/A & N/A & N/A & N/A & N/A & N/A & SAT & N/A \\
+        xApp KPM    & A1 & N/A & N/A & N/A & N/A & N/A & N/A & N/A & N/A & N/A & N/A & N/A & N/A \\
+        xApp RC     & A1 & N/A & N/A & N/A & N/A & N/A & N/A & N/A & N/A & N/A & SAT & N/A & N/A \\
+        \bottomrule
+    \end{tabular}}
+    \vspace{7pt}
+    \caption{LTL verification results: Near-RT RIC controller.}
+    \label{tab:results_nearrtric}
+\end{table}
+
+SAT means the rule holds on this trace, VIO means it is violated, and N/A means
+the rule is not applicable to this component because the messages it refers to
+do not appear in that component's traffic.
+
+Rule RE9 is satisfied for both xApp KPM and xApp RC. The Kripke structure for
+each xApp does not contain a direct transition from \texttt{SUBSCRIBED} back to
+\texttt{SUBSCRIPTION\_PENDING} without passing through \texttt{DELETION\_PENDING}.
+This confirms that the profiles do not allow the subscription flooding attack.
+
+\subsubsection{SMO Controller}
+
+All four O1 rules are satisfied across all five components.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{p{3cm} p{3cm} p{2.3cm} p{2.3cm} p{2.3cm} p{2cm}}
+        \toprule
+        \textbf{Component} & \textbf{Interface} &
+        \textbf{RO1} & \textbf{RO2} & \textbf{RO3} & \textbf{RO4} \\
+        \midrule
+        O-DU        & O1 & SAT & SAT & SAT & SAT \\
+        O-CU-CP     & O1 & SAT & SAT & SAT & SAT \\
+        O-CU-UP     & O1 & SAT & SAT & SAT & SAT \\
+        Near-RT RIC & O1 & SAT & SAT & SAT & SAT \\
+        SMO         & O1 & SAT & SAT & SAT & SAT \\
+        \bottomrule
+    \end{tabular}
+    \vspace{7pt}
+    \caption{LTL verification results: SMO controller.}
+    \label{tab:results_smo}
+\end{table}
+
+The verification results in Table~\ref{tab:results_smo}
+show that the generated profiles satisfy the following properties:
+\begin{itemize}
+    \item no heartbeat arrives before registration (RO1);
+    \item registration is always followed by a heartbeat (RO2);
+    \item no performance report notification arrives before the component
+    has registered with the SMO (RO3);
+    \item the SMO does not receive notifications from nodes that have not
+    registered yet (RO4).
+\end{itemize}
+
+\subsubsection{Non-RT RIC Controller}
+
+All the rules for the Non-RT RIC controller profile are satisfied.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{p{3cm} p{2cm} p{1.5cm} p{1.5cm} p{1.5cm} p{1.5cm} p{1.5cm} p{1.5cm}}
+        \toprule
+        \textbf{Component} & \textbf{Iface} &
+        \textbf{RA1} & \textbf{RA2} & \textbf{C1} & \textbf{C2} & \textbf{C3} & \textbf{AU2} \\
+        \midrule
+        Non-RT RIC  & A1 & SAT & SAT & N/A & N/A & SAT & SAT \\
+        Near-RT RIC & A1 & SAT & SAT & SAT & SAT & SAT & SAT \\
+        \bottomrule
+    \end{tabular}
+    \vspace{7pt}
+    \caption{LTL verification results: Non-RT RIC controller.}
+    \label{tab:results_nonrtric}
+\end{table}
+
+The verification results in Table~\ref{tab:results_nonrtric} 
+show that the generated profiles satisfy the following properties:
+\begin{itemize}
+    \item no policy is created twice without a delete in between (RA1);
+    \item every EI job creation is eventually followed by a data delivery or
+    a status notification (RA2);
+    \item no A1 policy is created before the E2 setup is complete (C3);
+    \item A1 policies are applied only to E2 messages belonging to the
+    correct network slice (AU2).
+\end{itemize}
+
+\subsubsection{Summary}
+
+All 33 rules are satisfied across all three profiles.
+Table~\ref{tab:ltl_summary} shows the number of rules checked and satisfied for each controller profile.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{l >{\centering\arraybackslash}p{3cm} >{\centering\arraybackslash}p{3cm} >{\centering\arraybackslash}p{3cm}}
+        \toprule
+        \textbf{Controller profile} & \textbf{Rules checked} &
+        \textbf{Satisfied} & \textbf{Violated} \\
+        \midrule
+        Near-RT RIC controller profile & 21 & 21 & 0 \\
+        SMO controller profile                     &  4 &  4 & 0 \\
+        Non-RT RIC controller profile  &  8 &  8 & 0 \\
+        \midrule
+        \textbf{Total} & \textbf{33} & \textbf{33} & \textbf{0} \\
+        \bottomrule
+    \end{tabular}
+    \vspace{7pt}
+    \caption{LTL verification results across all controller profiles.}
+    \label{tab:ltl_summary}
+\end{table}
+
+\subsubsection{Framework Validation}
+
+It was important to verify that the model checker correctly identifies violations.
+We generated four variants of the  Near-RT RIC controller profile making a copiy of the profile,
+ and introducing one specific modification in each variant.
+The rest of the profile is left unchanged, so the only difference between the
+base profile and each variant is the single modification described below.
+
+\begin{itemize}
+    \item \textbf{V1}: a transition from \texttt{SUBSCRIBED} to
+    \texttt{SUBSCRIPTION\_PENDING} is added to the xApp KPM/E2 ACL. This allows
+    the FSM to go back to a pending subscription state without first doing a delete,
+    which is the pattern that enables subscription flooding.
+
+    \item \textbf{V2}: a transition from \texttt{OPERATIONAL} to
+    \texttt{SCTP\_ESTABLISHED} is added to the Near-RT RIC/E2 ACL. This allows
+    the Near-RT RIC to return to the pre setup state and make a new E2 SETUP
+    REQUEST valid after the setup is already complete.
+
+    \item \textbf{V3}: a new ACE authorizing RIC CONTROL REQUEST is added to the
+    xApp KPM/E2 ACL. xApp KPM only supports the REPORT service and should never
+    send a control command.
+
+    \item \textbf{V4}: the transition from \texttt{SUBSCRIPTION\_PENDING} to
+    \texttt{SUBSCRIBED} is removed from the xApp KPM/E2 ACL and replaced with a
+    transition to \texttt{IDLE}. This means that after sending a subscription
+    request, the xApp can never reach the subscribed state and therefore can never
+    receive an indication.
+\end{itemize}
+
+All four violations are correctly detected. For V1, the model checker also flags
+RE4 in addition to RE9: the same transition that enables subscription flooding also
+violates the rule that no new subscription request should arrive while already
+subscribed.
+
+Table~\ref{tab:violated_profiles} shows the four violated profiles and whether the model checker detected each violation.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{p{11cm} p{2.5cm} >{\centering\arraybackslash}p{2.5cm}}
+        \toprule
+        \textbf{Violated profile} & \textbf{Rule} & \textbf{Detected} \\
+        \midrule
+        V1: SUBSCRIBED$\rightarrow$SUBSCRIPTION\_PENDING & RE9 (also RE4) & \checkmark \\
+        V2: OPERATIONAL$\rightarrow$SCTP\_ESTABLISHED   & RE10          & \checkmark \\
+        V3: RIC CONTROL REQUEST added to xApp KPM       & RE6           & \checkmark \\
+        V4: No path to SUBSCRIBED state                 & RE2           & \checkmark \\
+        \bottomrule
+    \end{tabular}
+    \vspace{7pt}
+    \caption{Violated profile detection results.}
+    \label{tab:violated_profiles}
+\end{table}
+
+\subsubsection{Scalability}
+
+The scalability of the model checker was evaluated along the number
+of xApp components and the number of LTL rules. The goal was to verify that the
+framework remains practical as the deployment grows. In a real Near-RT RIC,
+many xApps can run simultaneously. If verification time grew too quickly with the 
+number of components, the framework would not be usable as a pre-deployment check.
+
+For the first axis,
+a script generates profiles with an increasing number of xApp KPM instances
+by duplicating the component entry in the profile JSON, from 1 to 100 xApps in
+steps of 10. For the second axis, the number of xApps is fixed at 10 and the
+number of LTL rules verified is varied from 2 to all 24 (which corresponds to all the rules
+applicable to the Near-RT RIC controller profile). Each measurement is
+repeated five times and the average is reported.
+
+Table~\ref{tab:scalability_xapps} shows how execution time grows as the number of xApp instances increases.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{>{\centering\arraybackslash}p{2.5cm}
+                    >{\centering\arraybackslash}p{2.5cm}
+                    >{\centering\arraybackslash}p{2.5cm}
+                    >{\centering\arraybackslash}p{2.5cm}}
+        \toprule
+        \textbf{xApps} & \textbf{Components} & \textbf{Rules} & \textbf{Time (ms)} \\
+        \midrule
+        1   &   6 &  150 & 1.0 \\
+        10  &  15 &  375 & 2.1 \\
+        20  &  25 &  625 & 3.2 \\
+        30  &  35 &  875 & 4.4 \\
+        50  &  55 & 1375 & 7.1 \\
+        70  &  75 & 1875 & 9.6 \\
+        100 & 105 & 2625 & 14.0 \\
+        \bottomrule
+    \end{tabular}
+    \vspace{7pt}
+    \caption{Execution time vs number of xApp components.}
+    \label{tab:scalability_xapps}
+\end{table}
+
+Table~\ref{tab:scalability_rules} shows how execution time varies as the number of LTL rules increases, with the number of xApps fixed at 10.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{>{\centering\arraybackslash}p{4cm}
+                    >{\centering\arraybackslash}p{4cm}}
+        \toprule
+        \textbf{Rules} & \textbf{Time (ms)} \\
+        \midrule
+        2  & 1.7 \\
+        6  & 1.9 \\
+        10 & 2.0 \\
+        18 & 2.1 \\
+        24 & 2.3 \\
+        \bottomrule
+    \end{tabular}
+    \vspace{7pt}
+    \caption{Execution time vs number of LTL rules (fixed 10 xApps).}
+    \label{tab:scalability_rules}
+\end{table}
+
+The first test shows that execution time grows linearly with the number of
+components, at about 0.13 ms per additional xApp. Going from 1 to 100 xApps,
+the time grows from 1.0 ms to 14.0 ms. The second test shows that adding rules
+has almost no impact: going from 2 to all 24 rules adds only 0.6 ms. This means
+the bottleneck is the number of components, not the number of rules.
+
+\section{Conformance Testing}
+\label{sec:eval_conformance}
+
+
+\subsection{Experimental Setup}
+\label{subsec:conformance_setup}
+
+The goal of the conformance testing is to verify that the MUD profiles correctly
+accept legitimate traffic and correctly detect attack traffic, with no false
+positives on legitimate messages and no false negatives on attack messages.
+The conformance testing was done using two scripts.
+
+The first script is the pcap validator and reads a PCAP file and checks 
+each packet
+against the MUD profile by tracking the FSM state of each component. The script
+as follows:
+    \begin{itemize}
+        \item it uses tshark to identify which frames in the PCAP are E2AP messages.
+        For each identified frame it searches the output for the message type name;
+
+        \item it loads all packets from the PCAP using scapy, which unlike tshark
+        does not skip duplicate packets. For each SCTP packet on port 36421, it
+        extracts the raw payload and compares it to the payloads of the E2AP packets
+        already identified by tshark. If the payload matches, the packet receives
+        the same message type as the already identified packet.
+        This is what allows the script to correctly classify
+        flood packets that all carry the same payload as the original message;
+
+        \item each message is assigned to the correct component using a built-in
+        mapping. For example, E2 SETUP REQUEST belongs to the Near-RT RIC profile,
+        RIC SUBSCRIPTION REQUEST belongs to xApp KPM, and RIC CONTROL REQUEST belongs
+        to xApp RC. Without this step, the validator would check every message against
+        every component and generate false positives;
+
+        \item for each message the script checks two things: whether the message type
+        is in the authorized list for that component, and whether the current FSM state
+        has a valid transition for that message. The FSM state is tracked across the
+        entire message sequence. The Near-RT RIC starts from \texttt{SCTP\_ESTABLISHED}
+        because the SCTP handshake happens before any E2AP message and is not visible
+        in the capture. xApps start from \texttt{IDLE}. Any packet that fails either
+        check is flagged as DENY;
+
+        \item the script prints a report grouped by component, showing for each message
+        type how many packets were allowed and how many were denied, followed by a
+        summary table.
+    \end{itemize}
+
+
+The second script is the trace chekcer and verifies the LTL rules directly 
+on the observed message sequence.
+It uses the same approach (tshark for message type identification,
+scapy for reading all packets including duplicates) to build an ordered list of
+messages. For each LTL rule it then calls a dedicated checker function that
+scans the sequence looking for a violation. The output is a table where rows are
+components, columns are LTL rules, and each cell shows SAT (the rule holds on
+this trace), VIO (the rule is violated), or N/A (the rule is not applicable to
+this component).
+
+The difference is that the validator checks each
+packet individually against the profile, while the trace checker verifies
+temporal properties across the entire message sequence. Both tools are
+complementary: the validator detects individual unauthorized packets, while the
+trace checker detects violations that span multiple packets.
+
+\subsection{Results}
+\label{subsec:conformance_results}
+
+\subsubsection{Baseline: Real FlexRIC Traffic}
+
+The first test was run on the FlexRIC capture
+that serves as the baseline for legitimate traffic. 
+The validator shows 10/10 ALLOW with zero
+denials. It confirms that the MUD profile does not block any legitimate message.
+Table~\ref{tab:ltl_real} shows the LTL trace checker results on the same
+capture. All applicable rules are satisfied. The N/A cells correspond to rules
+that are not relevant for that component: for example, RE1 (E2 Setup lifecycle)
+only applies to the Near-RT RIC, and RE9 (subscription flooding) only applies
+to xApps.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{4cm}
+                    >{\centering\arraybackslash}p{1.5cm}
+                    >{\centering\arraybackslash}p{1.5cm}
+                    >{\centering\arraybackslash}p{1.5cm}
+                    >{\centering\arraybackslash}p{1.5cm}
+                    >{\centering\arraybackslash}p{1.5cm}
+                    >{\centering\arraybackslash}p{1.5cm}
+                    >{\centering\arraybackslash}p{1.5cm}}
+        \hline
+        \textbf{Component} & \textbf{RE1} & \textbf{RE2} & \textbf{RE4} & \textbf{RE5} & \textbf{RE6} & \textbf{RE9} & \textbf{RE10} \\
+        \hline
+        Near-RT RIC / E2 & SAT & N/A & N/A & N/A & N/A & N/A & SAT \\
+        xApp KPM / E2    & N/A & SAT & SAT & SAT & SAT & SAT & N/A \\
+        \hline
+    \end{tabular}
+    \vspace{7pt}
+    \caption{LTL trace checker results on FlexRIC traffic.}
+    \label{tab:ltl_real}
+\end{table}
+
+\subsubsection{Attack Detection}
+
+We tested three attack scenarios from the O-RAN WG11 security document using
+a script, which takes the real FlexRIC capture as
+input and produces three attack PCAP files by cloning and rearranging the real
+packets.
+
+The three scenarios are:
+
+\begin{itemize}
+    \item \textbf{Subscription flooding}: after a legitimate
+    E2 Setup and first subscription, 20 repeated RIC SUBSCRIPTION REQUESTs are
+    added without any intervening delete. The pcap contains 30 messages total:
+    10 legitimate and 20 attack.
+
+    \item \textbf{Setup flooding}: after a legitimate E2 Setup, 20 repeated
+    E2 SETUP REQUESTs are added. The pcap contains 22 messages total: 2
+    legitimate and 20 attack.
+
+    \item \textbf{Replay attack}: after the legitimate traffic, 20 iterations
+    of a two-packet sequence (RIC SUBSCRIPTION REQUEST followed by RIC
+    INDICATION) are replayed. The pcap contains 50 messages total: 10 legitimate
+    and 40 attack.
+\end{itemize}
+
+In each attack scenario, the pcap is constructed by taking a portion of the
+legitimate baseline traffic and appending the attack packets. The number of
+legitimate messages included varies by scenario: subscription flooding and
+replay attack include the complete legitimate traffic capture, while setup
+flooding includes only the first 2 messages (the initial setup exchange).
+In a real deployment, attacks would likely arrive after a longer legitimate
+session. However, for the purpose of testing attack detection, a simpler
+setup is sufficient: the goal is to verify that attack packets are correctly
+denied and that legitimate packets are correctly allowed, regardless of how
+many legitimate packets precede the attack.
+
+Each PCAP was validated using the pcap validator and the trace chekcer.
+
+Table~\ref{tab:conformance_attacks} shows the validator results on the legitimate traffic and on the three attack scenarios.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{3.5cm}
+                    >{\centering\arraybackslash}p{1.8cm}
+                    >{\centering\arraybackslash}p{1.8cm}
+                    >{\centering\arraybackslash}p{1.8cm}
+                    >{\centering\arraybackslash}p{1.8cm}
+                    >{\centering\arraybackslash}p{1.8cm}
+                    >{\centering\arraybackslash}p{1.8cm}}
+        \hline
+        \textbf{Traffic} & \textbf{Total} & \textbf{Legit msgs} & \textbf{Attack msgs} & \textbf{ALLOW} & \textbf{DENY} & \textbf{FP} \\
+        \hline
+        Legitimate       & 10 & 10 & 0  & 10 & 0  & 0\% \\
+        Sub. flooding    & 30 & 10 & 20 & 11 & 19 & 0\% \\
+        Setup flooding   & 22 &  2 & 20 &  2 & 20 & 0\% \\
+        Replay attack    & 50 & 10 & 40 & 11 & 39 & 0\% \\
+        \hline
+    \end{tabular}
+    \vspace{7pt}
+    \caption{Validator results on legitimate traffic and attack scenarios.}
+    \label{tab:conformance_attacks}
+\end{table}
+
+The false positive rate is 0\% in all scenarios. The packets allowed in the
+attack scenarios are the legitimate packets that precede the attack phase, which
+conform to the expected message sequence and are correctly allowed.
+For subscription flooding and replay attack, 11 messages are allowed
+instead of 10. This is because the first replayed subscription request arrives
+while the xApp is in \texttt{SUBSCRIBED} state, which is a valid starting state
+for a new subscription. It is only the subsequent requests, which arrive in
+\texttt{SUBSCRIPTION\_PENDING} without a response in between, that are flagged.
+For setup flooding, only 2 messages are allowed because the attack starts
+immediately after the initial setup exchange and leaves no additional legitimate
+traffic before the flooding begins.
+
+The LTL trace checker produces complementary results. Subscription flooding
+violates RE9 (a subscription request arrives without a prior delete) and E2
+(the 19 repeated requests are never followed by an indication). Setup flooding
+violates RE1 (the 20 repeated setup requests are never followed by a response)
+and RE10 (a setup request arrives after setup is already complete). The replay
+attack violates RE9 because the replayed subscription requests arrive without a
+prior delete.
+
+Table~\ref{tab:ltl_attacks} shows the trace checker results on the same four traces.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{4cm}
+                    >{\centering\arraybackslash}p{2.5cm}
+                    >{\centering\arraybackslash}p{3cm}
+                    >{\centering\arraybackslash}p{3cm}}
+        \hline
+        \textbf{Trace} & \textbf{SAT} & \textbf{VIO} & \textbf{Attack detected} \\
+        \hline
+        Legitimate traffic    & 7 & 0            & No  \\
+        Subscription flooding & 5 & 2 (RE2, RE9)   & Yes \\
+        Setup flooding        & 2 & 2 (RE1, RE10)  & Yes \\
+        Replay attack         & 6 & 1 (RE9)       & Yes \\
+        \hline
+    \end{tabular}
+    \vspace{7pt}
+    \caption{LTL trace checker results on attack traces.}
+    \label{tab:ltl_attacks}
+\end{table}
+
+\subsubsection{Multi Stack Validation}
+
+Testing the framework on multiple O-RAN implementations is important because
+different stacks generate different traffic patterns. A profile that works
+correctly with one implementation may produce false positives or false negatives
+with another. The five stacks tested are the following:
+
+\begin{enumerate}
+    \item \textbf{FlexRIC emulator} is a single software E2 node
+    connecting to the FlexRIC Near-RT RIC on the same machine. It generates a
+    minimal traffic trace that serves as the baseline;
+
+    \item \textbf{OAI gNB without UE} is a real gNB implementation connecting to FlexRIC,
+    but without any radio hardware or connected users. Since no UE is present, the
+    gNB does not generate KPM indication data, so the xApp terminates immediately
+    after subscribing without receiving any indications;
+
+    \item \textbf{OAI gNB with UE (NIST testbed)} uses the full NIST O-RAN Testbed
+    Automation, which adds OAI UE in radio simulation mode and Open5GS as the 5G
+    core. With a UE connected, the gNB generates real KPM measurements and the xApp
+    receives periodic indication messages over a longer session. This produces a
+    much richer capture (218 messages);
+
+    \item \textbf{FlexRIC emulator connected to the OSC Near-RT RIC} replaces the FlexRIC
+    RIC with the O-RAN Software Community Near-RT RIC running in Docker. This tests
+    interoperability with an OSC component;
+
+    \item \textbf{OCUDU connected to the OSC Near-RT RIC} uses OCUDU, an
+    open-source gNB implementation from the O-RAN Software Community. OCUDU is
+    a disaggregated gNB whose internal components (CU-CP, CU-UP, DU) each send
+    their own E2 SETUP REQUEST.
+
+\end{enumerate}
+
+Table~\ref{tab:conformance_legit_initial} shows the initial results before any
+profile updates.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{4.5cm}
+                    >{\centering\arraybackslash}p{2cm}
+                    >{\centering\arraybackslash}p{2cm}
+                    >{\centering\arraybackslash}p{2cm}
+                    >{\centering\arraybackslash}p{2cm}}
+        \hline
+        \textbf{Stack} & \textbf{Messages} & \textbf{ALLOW} & \textbf{DENY} & \textbf{FP} \\
+        \hline
+        FlexRIC emulator        & 10  & 10  & 0 & 0 \\
+        OAI gNB (no UE)         & 6   & 6   & 0 & 0 \\
+        OAI + UE (NIST testbed) & 218 & 218 & 0 & 0 \\
+        FlexRIC emu + OSC RIC   & 4   & 3   & 1 & 1 \\
+        OCUDU + OSC RIC         & 8   & 4   & 4 & 4 \\
+        \hline
+    \end{tabular}
+    \vspace{7pt}
+    \caption{Initial validator results on legitimate traffic across O-RAN stacks.}
+    \label{tab:conformance_legit_initial}
+\end{table}
+
+The first three stacks produce zero false positives. The LTL trace checker shows
+zero violations on all five stacks. Two issues were identified and
+resolved.
+
+\textbf{Concurrent subscriptions (NIST testbed).} The NIST testbed runs two
+concurrent KPM subscriptions with different RIC\_REQ\_IDs. The original MUD
+profile assumed a single active subscription per xApp, so the second subscription
+request arrived in state \texttt{SUBSCRIBED} and was flagged as a violation of
+rules RE4 and RE9. Both violations were false positives. The profile was updated
+to allow a transition from \texttt{SUBSCRIBED} to \texttt{SUBSCRIPTION\_PENDING}
+for a concurrent subscription, and rules RE4 and RE9 were updated to distinguish
+between a legitimate second subscription (which is followed by a response) and
+flooding (which is not). All attack tests were re-run after the update to confirm
+that detection was not affected.
+
+\textbf{Disaggregated gNB setup requests (OCUDU).} The original MUD profile had
+only two states for the Near-RT RIC on E2: \texttt{SCTP\_ESTABLISHED} and
+\texttt{OPERATIONAL}. The first setup request moved the profile to
+\texttt{OPERATIONAL}, and the subsequent two were blocked. The attempt was to add a transition
+to allow setup requests from \texttt{OPERATIONAL} but broke the
+setup flooding detection, because the profile could no longer distinguish between
+a legitimate multi-component setup and an attack. The correct solution was to
+add an intermediate state \texttt{SETUP\_PENDING}: setup requests are allowed
+while in \texttt{SETUP\_PENDING}, and the profile stays there until the setup
+response arrives and moves to \texttt{OPERATIONAL}. Once in \texttt{OPERATIONAL},
+no further setup requests are accepted. This way OCUDU's setup requests are all
+allowed during the initial connection phase, while setup flooding, which arrives
+after setup is already complete, is still correctly detected.
+
+\textbf{OSC RIC reconnection (FlexRIC emu + OSC RIC).} The OSC Near-RT RIC sends
+two setup responses during the initial connection, which causes the emulator to
+reconnect and send a second E2 SETUP REQUEST after setup is already complete.
+This is a known behavior of the OSC RIC setup procedure and was resolved by the
+addition of the \texttt{SETUP\_PENDING} state, which allows the reconnection
+setup request to be accepted.
+
+Table~\ref{tab:conformance_legit_final} shows the final results after all updates.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{4.5cm}
+                    >{\centering\arraybackslash}p{2cm}
+                    >{\centering\arraybackslash}p{2cm}
+                    >{\centering\arraybackslash}p{2cm}
+                    >{\centering\arraybackslash}p{2cm}}
+        \hline
+        \textbf{Stack} & \textbf{Messages} & \textbf{ALLOW} & \textbf{DENY} & \textbf{FP} \\
+        \hline
+        FlexRIC emulator        & 10  & 10  & 0 & 0 \\
+        OAI gNB (no UE)         & 6   & 6   & 0 & 0 \\
+        OAI + UE (NIST testbed) & 218 & 218 & 0 & 0 \\
+        FlexRIC emu + OSC RIC   & 4   & 4   & 0 & 0 \\
+        OCUDU + OSC RIC         & 8   & 8   & 0 & 0 \\
+        \hline
+    \end{tabular}
+    \vspace{7pt}
+    \caption{Final validator results after profile updates.}
+    \label{tab:conformance_legit_final}
+\end{table}
+
+After both updates all five stacks produce zero false positives. The only
+remaining violation is rule E2 on OAI gNB without UE, which is a structural
+limitation of that test setup: the xApp terminates before receiving any
+indication because no UE is connected and the gNB generates no KPM data.

@@ -1,0 +1,26 @@
+\cleardoublepage
+\phantomsection
+\pdfbookmark{Abstract}{Abstract}
+\begingroup
+\let\clearpage\relax
+\let\cleardoublepage\relax
+\chapter*{Abstract}
+O-RAN is a mobile network architecture that uses multiple interfaces to
+exchange information between network components.
+These interfaces introduce new attack surfaces, and existing work on O-RAN
+security typically focuses on a single interface at a time.
+
+This thesis addresses the problem of attack detection across all three O-RAN
+interfaces (E2, O1, and A1) using MUD (Manufacturer Usage Description) profiles
+extended with FSM states and LTL verification rules. The profiles are generated
+through a combination of specification analysis and traffic capture. The achieved
+result is a composite score of 99.8\% against a ground truth derived from the O-RAN
+specifications.
+
+The profiles are formally verified against a set of LTL rules covering all
+three interfaces. The framework is then tested against real traffic captured
+from multiple O-RAN implementations. The validator produces zero false positives
+on all tested stacks and correctly detects three attack scenarios from the O-RAN
+WG11 security document: subscription flooding, setup flooding, and replay attack.
+\endgroup
+\vfill

@@ -1,0 +1,101 @@
+\chapter{Conclusions}
+\label{chap:conclusions}
+
+This thesis proposed a framework for detecting attacks involving multiple interfaces in O-RAN. 
+The framework uses MUD profiles, extended with FSM states and LTL verification rules. 
+The main motivation came from a gap found in the existing literature. In particular, 
+the subscription flooding attack described in CVE-2024-34034~\cite{klement2025endless} showed 
+that O-RAN components do not have a built-in mechanism to check whether messages follow the 
+expected sequence. As a result, a malicious or compromised xApp could abuse the E2 interface 
+without being detected.
+
+Existing solutions usually focus on only one interface, require training data, or provide only 
+a simple binary alert without explaining which rule was violated or why.
+
+The proposed framework follows a different approach. It defines the expected behavior directly from 
+the O-RAN specifications and 
+represents it through MUD profiles. The profiles are then verified before deployment. 
+Another important aspect is that the 
+framework does not focus on just one interface, but considers the E2, O1, and A1 interfaces 
+together.
+
+
+
+\section{Summary of Contributions}
+\label{sec:contributions}
+
+
+The main contribution of this thesis is the development of a framework for detecting 
+and verifying attacks in O-RAN systems. The framework extends the standard MUD profile 
+so that it can represent the specific behavior of O-RAN components. In particular, 
+the new \texttt{oran-extension} block includes information about FSM states and transitions, 
+authorized message types, and RAN Function IDs. The extension is still compatible with RFC 8520 
+and does not change the standard ACL structure. 
+The profiles were created for all 15 component/interface combinations considered 
+in the O-RAN architecture, including 6 for E2, 5 for O1, and 4 for A1.
+
+Another important part of the work was the automatic generation of these profiles. 
+Two different approaches based on Large Language Models were tested. 
+The first approach directly generates the MUD profile from the O-RAN specification. 
+The second first extracts a Finite State Machine from the specification and then uses it to 
+generate the profile. 
+The second approach performed better, reaching a score of 89.8% compared to 68.2% for 
+the direct approach. When combined with MUDgee to obtain port information, 
+the scores increased to 99.8% and 78.2%, respectively.
+The FSM step helps avoid common errors, 
+especially when determining the direction of messages and the perspective 
+of the different components.
+
+The framework also includes a formal verification part based on Linear Temporal Logic (LTL). 
+In total, 33 LTL rules were created from the O-RAN specifications. 
+These rules are used to check whether the generated profiles correctly represent the 
+expected behavior of the system. They cover the E2, O1, and A1 interfaces. 
+All 33 rules were satisfied by the three generated controller profiles. 
+To make sure that the verification works correctly, 
+four profiles containing intentional violations were also tested, 
+and all four violations were detected. 
+The checker was also tested with larger deployments and was able to verify a 
+deployment with 100 xApps in about 14 ms, with the execution time increasing 
+approximately linearly with the number of components.
+
+The framework was then tested using O-RAN traffic from five different implementations. 
+These included the FlexRIC emulator, OAI gNB with and without UE, the NIST testbed, 
+and different combinations with the OSC Near-RT RIC and OCUDU. 
+After making two small updates to the MUD profiles, all five implementations produced zero 
+false positives. The LTL trace 
+checker also reported no violations for the tested implementations. The only remaining 
+violation was related to the OAI gNB without UE and was caused by a limitation of that 
+particular test setup.
+
+Finally, the framework was tested against three different attack scenarios described in 
+the O-RAN WG11 security documentation: subscription flooding, setup flooding, and replay attacks.
+The MUD profile validator detected all malicious packets.
+
+
+\section{Limitations}
+\label{sec:limitations}
+
+
+The main limitation is the fact that the experimental validation was performed on E2
+traffic. The O1 and A1 profiles could not be tested against real captured traffic because
+the testbed does not expose O1 or A1 traffic. 
+The FlexRIC testbed does not include a functional SMO or Non-RT RIC,
+so O1 and A1 exchanges do not occur during a normal session.
+
+A second limitation concerns the setup phase. The current MUD profile allows
+setup requests while the Near-RT RIC is in \texttt{SETUP\_PENDING} state without
+any limit on how many can arrive. This means that a flooding attack that sends
+requests entirely before the first setup response would not be detected by the
+validator. The trace checker would still flag a violation via E10 if setup
+requests arrive after the response, but not if the flooding happens entirely
+before it.
+
+A possible fix would be to limit the number of setup requests allowed in
+\texttt{SETUP\_PENDING} to the expected number of disaggregated components.
+However, this creates a new problem: if a malicious component sends requests up
+to that limit, legitimate components may be unable to complete their own setup.
+Properly addressing this issue would require authenticating the source of each
+setup request so that the RIC can distinguish between requests from different
+components. This goes beyond what a MUD profile can enforce and would require
+modifications to the O-RAN way of working. The framework therefore does not
+address this kind of problem.

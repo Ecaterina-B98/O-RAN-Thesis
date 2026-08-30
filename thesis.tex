@@ -1,0 +1,56 @@
+\documentclass[
+    12pt,
+    oneside,
+    a4paper,
+    english
+]{book}
+
+\setcounter{secnumdepth}{5}
+
+% Definizione delle variabili direttamente nel documento principale
+\newcommand{\myUni}{University of Padua}
+\newcommand{\myDepartment}{Department of Mathematics ``Tullio Levi-Civita''}
+\newcommand{\myFaculty}{Master Degree in Computer Science}
+\newcommand{\myTitle}{Multi-Interface Attack Detection in O-RAN Using MUD Profiles}
+\newcommand{\myDegree}{Master's Thesis}
+\newcommand{\profTitle}{Prof.}
+\newcommand{\myProf}{Alessandro Brighente}
+\newcommand{\graduateTitle}{Candidate}
+\newcommand{\myName}{Ecaterina Bosinceanu}
+\newcommand{\myStudentID}{ID Number: 2097569}
+\newcommand{\myAA}{2025-2026}
+\newcommand{\myLocation}{Padova}
+\newcommand{\myTime}{September 2026}
+
+% Caricamento dei pacchetti
+\input{config/packages}
+
+% Caricamento della configurazione della tesi
+\input{config/thesis_config}
+
+\date{}
+\hypersetup{pdfstartview=}
+
+\begin{document}
+    \frontmatter
+    \input{preface/1_title_page}
+    \increasepagenumbering
+    \input{preface/2_copyright}
+    \input{preface/3_acknowledgements}
+    
+    \input{preface/4_abstract}
+    \input{preface/5_table_of_contents}
+    \printglossary[type=\acronymtype, title=Acronyms and abbreviations, toctitle=Acronyms and abbreviations]
+    \printglossary[type=main, title=Glossary, toctitle=Glossary]
+    
+    \mainmatter
+    \input{chapters/1_introduction}
+    \input{chapters/2_background.tex}
+    \input{chapters/3_MUD_generation.tex}
+    \input{chapters/4_LTL_verification.tex}
+    \input{chapters/5_numerical_results.tex}
+    \input{chapters/6_Conclusions.tex}
+    
+    \backmatter
+    \input{references/bibliography}
+\end{document}

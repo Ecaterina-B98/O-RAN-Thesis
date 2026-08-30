@@ -1,0 +1,376 @@
+\chapter{LTL-Based Verification of MUD Profiles}
+\label{chap:ltl_verification}
+
+This chapter describes the formal verification framework developed to check
+whether the MUD profiles generated in Chapter~\ref{chap:mud_generation} respect
+the rules extracted from the O-RAN standard.
+
+
+\section{Choice of Formal Specification Language}
+\label{sec:ltl_motivation}
+
+
+LTL was chosen because O-RAN traffic consists of sequences
+of messages. When a KPM xApp starts, it sends a Subscription Request, receives
+periodic Indications, and eventually sends a Subscription Delete. These are
+distinct events happening in a specific order, and LTL is designed exactly for
+this kind of data: it expresses properties about the ordering of
+events in a sequence, such as "whenever event A occurs, event B must eventually
+follow."
+
+
+\section{LTL Rules for O-RAN}
+\label{sec:ltl_rules}
+
+
+\subsection{Extraction Methodology}
+\label{subsec:ltl_extraction}
+
+The LTL rules were extracted from the O-RAN specifications and checking,
+for each component and interface, which message sequences are correct and which
+would be anomalous. The starting point was the ground truth table
+(in Chapter~\ref{chap:numerical_results}), which
+lists the expected messages for each component and interface combination.
+
+The choice of LTL operator depends on what kind of property needs to be expressed:
+
+\begin{itemize}
+    \item $\mathbf{G}(\phi \rightarrow \mathbf{F}\,\psi)$:
+    whenever $\phi$ occurs, $\psi$ must eventually follow.
+    \item 
+    $\mathbf{G}(\phi \rightarrow (\neg\psi\,\mathbf{W}\,\chi))$: as long as $\phi$
+    holds, $\psi$ must not occur until $\chi$ occurs.
+    \item 
+    $\mathbf{G}(\phi \rightarrow \mathbf{G}\,\neg\psi)$: once $\phi$ occurs,
+    $\psi$ must never occur again.
+    \item  $\neg\phi\,\mathbf{W}\,\psi$: $\phi$ must
+    not occur until $\psi$ has occurred first.
+\end{itemize}
+
+Some rules would naturally be written using past-time operators, which allow
+referring to events that already happened. Since the RSA framework only supports
+future-time LTL operators, these rules were written using the Weak Until
+operator $\mathbf{W}$. For example, the rule "no Heartbeat before Registration"
+becomes $\neg\texttt{notify\_heartbeat}\,\mathbf{W}\,\texttt{o1\_registration}$,
+which reads as: Heartbeat must not occur until Registration has occurred first.
+
+\subsection{LTL Operator Reference}
+\label{subsec:ltl_operators}
+
+Table~\ref{tab:ltl_operators} summarizes the LTL operators used in the rules
+defined in this chapter.
+
+\begin{table}[H]
+    \centering
+    \caption{LTL operators used in the O-RAN verification rules.}
+    \label{tab:ltl_operators}
+    \resizebox{\textwidth}{!}{%
+    \renewcommand{\arraystretch}{1.8}
+    \begin{tabular}{lll}
+        \toprule
+        \textbf{Operator} & \textbf{Name} & \textbf{Meaning} \\
+        \midrule
+        $\mathbf{G}\,\phi$          & Globally    & $\phi$ must hold at every point in time \\
+        $\mathbf{F}\,\phi$          & Finally     & $\phi$ must hold at some point in the future \\
+        $\phi\,\mathbf{U}\,\psi$    & Until       & $\phi$ holds until $\psi$ becomes true; $\psi$ must eventually occur \\
+        $\phi\,\mathbf{W}\,\psi$    & Weak Until  & $\phi$ holds unless $\psi$ occurs; $\psi$ is not required to occur \\
+        $\neg\phi$                   & Negation    & $\phi$ is false \\
+        $\phi \rightarrow \psi$      & Implication & if $\phi$ is true, $\psi$ must also be true \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\subsection{Rules for the E2 Interface}
+\label{subsec:ltl_e2}
+
+The following rules cover the full E2AP message lifecycle: connection setup,
+subscription management, RIC services, reset, and removal. Rules RE9 and RE10
+specifically target the attack patterns described in the threat model.
+
+\begin{description}
+    \item[\textbf{RE1}] $\mathbf{G}(\texttt{e2\_setup\_req} \rightarrow \mathbf{F}\,\texttt{e2\_setup\_resp})$ \\
+    Whenever an E2 Setup Request occurs, a Setup Response must eventually follow.
+
+    \item[\textbf{RE2}] $\mathbf{G}(\texttt{ric\_sub\_req} \rightarrow \mathbf{F}(\texttt{ric\_indication} \vee \texttt{ric\_sub\_fail}))$ \\
+    Whenever a Subscription Request occurs, either an Indication or a Failure must follow.
+
+    \item[\textbf{RE3}] $\mathbf{G}(\texttt{ric\_indication\_insert} \rightarrow \mathbf{F}\,\texttt{ric\_ctrl\_req})$ \\
+    Whenever an INSERT Indication occurs, a Control Request must eventually follow.
+
+    \item[\textbf{RE4}] $\mathbf{G}(\texttt{subscribed} \rightarrow (\neg\texttt{ric\_sub\_req}\,\mathbf{W}\,\texttt{ric\_sub\_del\_req}))$ \\
+    When subscribed, no new Subscription Request until a Delete is sent first.
+
+    \item[\textbf{RE5}] $\mathbf{G}(\texttt{ric\_sub\_del\_req} \rightarrow \mathbf{F}\,\texttt{ric\_sub\_del\_resp})$ \\
+    A Subscription Delete Request must always be followed by a Delete Response.
+
+    \item[\textbf{RE6}] $\mathbf{G}(\texttt{xapp\_kpm} \rightarrow \neg\texttt{ric\_ctrl\_req})$ \\
+    xApp KPM must never send a Control Request.
+
+    \item[\textbf{RE7}] $\mathbf{G}(\texttt{xapp\_kpm} \rightarrow \neg\texttt{xapp\_rc\_ran\_function})$ \\
+    xApp KPM must not use the RAN Function ID of xApp RC.
+
+    \item[\textbf{RE8}] $\mathbf{G}(\texttt{reset\_req} \rightarrow (\neg\texttt{ric\_indication}\,\mathbf{W}\,\texttt{ric\_sub\_req}))$ \\
+    After a Reset Request, no Indication until a new Subscription is established.
+
+    \item[\textbf{RE9}] $\mathbf{G}(\texttt{ric\_sub\_req} \rightarrow (\neg\texttt{ric\_sub\_req}\,\mathbf{U}\,\texttt{ric\_sub\_del\_req}))$ \\
+    No repeated Subscription Requests without a Delete. This rule detects the subscription flooding pattern described in CVE-2024-34034.
+
+    \item[\textbf{RE10}] $\mathbf{G}(\texttt{e2\_setup\_resp} \rightarrow \mathbf{G}(\neg\texttt{e2\_setup\_req}))$ \\
+    Once E2 setup is complete, no further Setup Requests. This rule detects setup flooding.
+
+    \item[\textbf{RE11}] $\mathbf{G}(\mathbf{F}(\neg\texttt{too\_many\_subscriptions}))$ \\
+    Simultaneous subscriptions must not exceed a reasonable limit.
+
+    \item[\textbf{RE12}] $\mathbf{G}(\texttt{e2\_removal\_req} \rightarrow \mathbf{F}\,\texttt{e2\_removal\_resp})$ \\
+    Whenever an E2 Removal Request occurs, a Removal Response must eventually follow.
+
+    \item[\textbf{RE13}] $\mathbf{G}(\texttt{e2\_node\_config\_update} \rightarrow \mathbf{F}\,\texttt{e2\_node\_config\_ack})$ \\
+    Whenever a configuration update occurs, an acknowledgement must eventually follow.
+\end{description}
+
+\subsection{Rules for the O1 Interface}
+\label{subsec:ltl_o1}
+
+The following rules cover the registration and heartbeat lifecycle that every
+managed O-RAN component must follow.
+
+\begin{description}
+    \item[\textbf{RO1}] $\neg\texttt{notify\_heartbeat}\,\mathbf{W}\,\texttt{o1\_registration}$ \\
+    No Heartbeat should arrive until a Registration has occurred first.
+
+    \item[\textbf{RO2}] $\mathbf{G}(\texttt{o1\_registration} \rightarrow \mathbf{F}\,\texttt{notify\_heartbeat})$ \\
+    After Registration, a Heartbeat must eventually arrive.
+
+    \item[\textbf{RO3}] $\neg\texttt{notify\_file\_ready}\,\mathbf{W}\,\texttt{o1\_registration}$ \\
+    No File Ready notification before Registration.
+
+    \item[\textbf{RO4}] $\mathbf{G}(\texttt{notify\_heartbeat} \rightarrow \texttt{o1\_registration\_done})$ \\
+    The SMO must not receive notifications from unregistered nodes.
+\end{description}
+
+\subsection{Rules for the A1 Interface}
+\label{subsec:ltl_a1}
+
+The following rules cover the policy lifecycle. Rule A1 specifically targets policy flooding.
+
+\begin{description}
+    \item[\textbf{RA1}] $\mathbf{G}(\texttt{a1\_policy\_create} \rightarrow (\neg\texttt{a1\_policy\_create}\,\mathbf{U}\,\texttt{a1\_policy\_delete}))$ \\
+    No repeated Create Policy without a Delete.
+
+    \item[\textbf{RA2}] $\mathbf{G}(\texttt{a1\_ei\_job\_create} \rightarrow \mathbf{F}(\texttt{a1\_ei\_delivery} \vee \texttt{a1\_ei\_job\_status}))$ \\
+    Whenever an EI job is created, either a data delivery or a status notification must eventually follow.
+\end{description}
+
+
+\subsection{Cross-Interface Rules}
+\label{subsec:ltl_cross}
+
+The following rules link the E2 and A1 interfaces. They capture the dependencies
+described in Section~\ref{subsec:cross_interface}: the expectation that advanced
+E2 services are guided by A1 policies, and that the A1 interface is active
+whenever E2 is operational.
+
+\begin{description}
+    \item[\textbf{C1}] $\mathbf{G}(\texttt{xapp\_rc\_subscribed} \rightarrow \mathbf{F}\,\texttt{a1\_policy\_create})$ \\
+    If xApp RC is active on E2, a corresponding A1 policy must eventually be created.
+
+    \item[\textbf{C2}] $\mathbf{G}(\texttt{xapp\_kpm\_subscribed} \rightarrow \mathbf{F}\,\texttt{a1\_policy\_status})$ \\
+    If xApp KPM is active on E2, it must receive a policy status notification on A1.
+
+    \item[\textbf{C3}] $\neg\texttt{a1\_policy\_create}\,\mathbf{W}\,\texttt{e2\_connected}$ \\
+    No A1 policy should be created until the E2 setup has been completed.
+
+    \item[\textbf{C4}] $\mathbf{G}(\texttt{e2\_connected} \rightarrow \texttt{a1\_connected})$ \\
+    Whenever the Near-RT RIC is operational on E2, the A1 connection must also be active.
+\end{description}
+
+\subsection{Authorization Rules}
+\label{subsec:ltl_auth}
+
+The following two rules require information beyond what the standard MUD profile
+format can express. They are discussed further in Section~\ref{sec:ltl_extension}.
+
+\begin{description}
+    \item[\textbf{AU1}] $\mathbf{G}(\texttt{e2\_msg\_sent} \rightarrow \texttt{a1\_authorized})$ \\
+    An xApp must not send E2 messages without prior authorization via A1 or the SMO.
+
+    \item[\textbf{AU2}] $\mathbf{G}(\texttt{a1\_policy\_slice} \rightarrow \mathbf{G}(\texttt{e2\_msg} \rightarrow \texttt{same\_slice\_id}))$ \\
+    An A1 policy specific to a network slice must only apply to E2 messages carrying the matching slice identifier.
+\end{description}
+
+
+\section{Model Checker Implementation}
+\label{sec:ltl_checker}
+
+
+The model checker takes a MUD profile JSON
+file and verifies whether it respects the LTL rules defined in
+Section~\ref{sec:ltl_rules}. It performs
+pre-deployment verification by checking the structure of the MUD profile, 
+with all its possible behaviors.
+
+\subsection{Step 1: Parsing the MUD Profile}
+\label{subsec:checker_parse}
+
+The model checker reads the MUD profile and extracts, for each
+component/interface combination, the FSM states and the authorized transitions.
+For example, for xApp KPM on E2 it extracts states
+\texttt{IDLE, SUBSCRIPTION\_PENDING, SUBSCRIBED, MODIFICATION\_PENDING,
+DELETION\_PENDING} and transitions such as
+\texttt{IDLE} $\rightarrow$ \texttt{SUBSCRIPTION\_PENDING} triggered by a
+\texttt{RIC SUBSCRIPTION REQUEST}. It also reads additional metadata fields
+such as the RAN Function ID and authorization information, which are needed
+for rules RE7, AU1, and AU2.
+
+\subsection{Step 2: Building the Kripke Structure}
+\label{subsec:checker_kripke}
+
+For each component/interface combination, the script builds a Kripke structure.
+Each FSM state becomes a node in the directed graph, each authorized transition
+becomes an edge, and each node is assigned a set of semantic labels that describe
+what is true in that state.
+
+The labeling is an important step because the LTL formulas do not refer to state
+names directly, but refer to abstract propositions. The label assignment
+maps state names to these propositions: for example, the state \texttt{OPERATIONAL}
+receives the labels \texttt{operational} and \texttt{e2\_connected}, the state
+\texttt{SUBSCRIBED} receives \texttt{subscribed}, and \texttt{DELETION\_PENDING}
+receives \texttt{deletion\_pending}. That is because the checker has to notice name
+variations across different components. It is important because different
+profiles may use slightly different state names for the same concept.
+
+States that have no outgoing transitions receive a self-loop. Without this,
+the path exploration would stop at those states and the verification would
+be undefined.
+
+The metadata fields extracted in Step 1 are stored directly on the Kripke
+structure as attributes, so they are accessible to checker functions during
+rule evaluation.
+
+\subsection{Step 3: Checking Each LTL Rule}
+\label{subsec:checker_rules}
+
+For each LTL rule, the script calls a dedicated checker function that explores
+the Kripke structure looking for a counterexample (a path or state configuration
+that would violate the rule). Each checker also filters by component and interface,
+applying rules only where they are relevant: for example, rule RE9 (subscription
+flooding) is only checked for xApp KPM and xApp RC, not for the Near-RT RIC,
+which manages subscriptions but does not subscribe itself.
+
+The graph is explored in two ways depending on the type of rule. For rules that
+require verifying that a state is always reachable regardless of which path is
+taken, the checker uses Breadth-First Search (BFS) starting from the relevant
+state. For example, the checker for RE1 starts from the \texttt{E2\_SETUP\_PENDING}
+state and uses BFS to verify that \texttt{OPERATIONAL} is always reachable from
+there. For rules that only need to check whether a
+specific transition exists, the checker examines only the direct successors of
+each state.
+
+Listing~\ref{lst:checker_e9} shows an example of how a rule is implemented
+(it detects the subscription flooding pattern).
+
+\begin{listing}[H]
+\begin{verbatim}
+function check_E9(graph):
+    for each state in the graph:
+        if this state is labeled "subscribed":
+            for each successor of this state:
+                if the successor is labeled "subscription_pending":
+                    return (VIOLATED,
+                            path=[state, successor],
+                            reason="direct re-subscription without
+                                    delete possible")
+    return (SATISFIED)
+\end{verbatim}
+\caption{Pseudocode for the RE9 checker (subscription flooding detection).}
+\label{lst:checker_e9}
+\end{listing}
+
+The checker looks for a direct transition from a state labeled \texttt{subscribed}
+to a state labeled \texttt{subscription\_pending}. If such a transition exists in
+the Kripke structure, the model allows a new subscription request without first
+going through \texttt{deletion\_pending}.
+
+\subsection{Step 4: Cross-Interface Rules and the Companion Profile}
+\label{subsec:checker_companion}
+
+Rules C1 and C4 express dependencies between the E2 and A1 interfaces. C4 states
+that if E2 is operational, A1 must also be active; C1 states that if xApp RC is
+subscribed on E2, a corresponding A1 policy must exist. These rules cannot be
+verified from an E2 profile alone, because an E2 profile has no information about
+A1 states.
+
+The solution is a companion profile mechanism. When the script verifies an E2
+profile for a given component, it also loads the A1 profile of the same
+component from the same MUD file and builds a second Kripke structure from it.
+The cross-interface rules are then checked by looking at both structures
+together. For example, rule C4 checks that if the E2 structure has a state
+labeled \texttt{e2\_connected}, the A1 structure has at least one state labeled
+\texttt{a1\_connected}. If the A1 profile is missing, the cross-interface rules
+are marked as N/A.
+
+This mechanism works because the Near-RT RIC MUD file
+contains both E2 and A1 profiles for the same
+components. The companion profile is always available. Before
+introducing this mechanism, C1 and C4 were consistently violated. After its
+introduction, both rules are satisfied.
+
+
+\section{MUD Profile Metadata Extension}
+\label{sec:ltl_extension}
+
+
+Three rules (RE7, AU1, and AU2) require information that is not part of the
+standard RFC 8520 MUD profile format.
+
+Rule RE7 requires the RAN Function ID of each xApp to verify that xApp KPM and
+xApp RC use different identifiers (ID 2 and ID 3 respectively, as defined in the
+O-RAN E2SM specifications~\cite{oran_e2sm_kpm,oran_e2sm_rc}). This information
+is not available from the standard ACL structure.
+
+Rule AU1 requires an explicit declaration that an xApp needs authorization before
+sending E2 messages. The standard MUD format describes which messages are
+authorized, but not whether a precondition of being authorized must first be
+satisfied at runtime.
+
+Rule AU2 checks that an A1 policy for a specific network slice is only applied
+to E2 messages that belong to that slice. The standard MUD format has no field
+for slice identifiers, so this information cannot be expressed directly in the
+profile.
+
+To address these limitations, the \texttt{oran-extension.components} block was
+extended with three new fields:
+
+\begin{itemize}
+    \item \textbf{\texttt{ran-function-id}}: the integer RAN Function ID assigned
+    to the component by the O-RAN specifications.
+    \item \textbf{\texttt{requires-authorization}}: a boolean flag that indicates 
+    that the component requires prior authorization before sending E2 messages.
+    \item \textbf{\texttt{policy-scope}}: a structured field containing
+    \texttt{slice-aware} (boolean) and \texttt{slice-id-field} (string),
+    that specifies whether A1 policies are applied per network slice and which field
+    carries the slice identifier.
+\end{itemize}
+
+These fields are added to the \texttt{oran-extension} block without modifying
+the standard ACL structure defined by RFC 8520. The following example
+shows how these fields appear in the extended profile for xApp KPM on E2:
+
+\begin{verbatim}
+{
+  "component": "xApp KPM",
+  "interface": "E2",
+  "states": ["IDLE", "SUBSCRIPTION_PENDING", ...],
+  "ran-function-id": 2,
+  "ran-function-name": "ORAN-E2SM-KPM",
+  "requires-authorization": true,
+  "authorization-source": "A1"
+}
+\end{verbatim}
+
+The checker functions for RE7, AU1, and AU2 read these fields directly from
+the profile during the parsing step.
+
+Rule AU2 applies only to the Near-RT RIC and the Non-RT RIC on A1, since these
+are the components that terminate and enforce A1 policies. xApps receive policies
+but do not enforce them, so this check does not apply to them.

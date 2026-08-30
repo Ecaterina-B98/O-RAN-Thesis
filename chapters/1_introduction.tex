@@ -1,0 +1,192 @@
+\chapter{Introduction}
+\label{chap:introduction}
+
+\section{Context and Motivation}
+\label{sec:context}
+
+The Radio Access Network (RAN) is the part of a mobile network that connects
+user devices to the network. Originally, RANs were built using proprietary
+hardware and software from a single vendor, all integrated into a closed
+system. This made deployments stable, but it also locked operators into a single
+vendor: switching to a different supplier meant replacing the entire infrastructure,
+which was rarely practical.
+
+The Open Radio Access Network (O-RAN) initiative, led by the O-RAN Alliance,
+was created to break this dependency. The idea is to split the base station into
+separate components that communicate over open interfaces, and that
+can run on standard server hardware rather than specialized equipment~\cite{oran_oad}.
+Different vendors can then supply different components, and operators can mix and
+match them. This also opens the door to programmable network control: software
+applications (called xApps) can be loaded into the network at runtime to monitor
+and optimize radio resources in near real time.
+
+The O-RAN architecture relies on three interfaces. The \textbf{E2 interface}
+connects the Near Real-Time RIC (Near-RT RIC) to the radio nodes (O-DU, O-CU-CP,
+and O-CU-UP) using the E2 Application Protocol (E2AP). The \textbf{O1 interface}
+connects the Service Management and Orchestration framework (SMO) to all managed
+network elements, and is used for configuration, performance monitoring, and
+software management via NETCONF. The \textbf{A1 interface} connects the Non-Real-Time RIC 
+(Non-RT RIC), hosted
+within the SMO, to the Near-RT RIC. It is used to deliver policy information~\cite{oran_a1gap}.
+
+O-RAN is more flexible than traditional RANs, but it is also more exposed to attacks.
+In a traditional RAN, the interfaces between components were proprietary and not
+publicly documented. In O-RAN, they are standardized and openly specified. Any
+attacker who knows the specification can craft messages that the network will
+accept. On top of this, third-party xApps can be loaded into the Near-RT RIC at
+runtime, which means the network must trust software components that were not
+written by the infrastructure vendor. The O-RAN Security Working Group (WG11) 
+has identified these open interfaces as potential security risks, 
+including unauthorized access and attacks that can affect network services~\cite{oran_csm}.
+
+\section{Problem Statement}
+\label{sec:problem}
+
+In a traditional RAN, all
+components come from a single vendor and the operator can assume they behave
+as expected. In O-RAN, components from different vendors are combined into the
+same network, and third-party xApps can be loaded into the Near-RT RIC at
+runtime. An operator cannot always verify in advance that every component will
+behave exactly as the specification requires. An xApp developed by an external
+party may send messages in unexpected sequences, use unauthorized RAN Function
+IDs, or interact with radio nodes in ways that were not intended.
+
+The question is therefore not just whether something looks anomalous, but whether
+each component is doing what it is supposed to do according to the O-RAN
+specifications. The main goal is to define
+precisely what each component is allowed to do and block anything that falls
+outside that definition. Any traffic that does not match the expected behavior
+should be denied.
+
+Klement et
+al.~\cite{klement2025endless} showed that a malicious xApp can repeatedly send
+subscription requests to the Near-RT RIC without ever canceling them, causing
+it to run out of resources and crash (CVE-2024-34034~\cite{cve2024}). A similar
+attack was demonstrated on the O1 interface against the SMO~\cite{dos_collector}.
+In both cases, the component was doing something the specification does not allow,
+and a controller that enforces the specification would have blocked it.
+
+The gap that motivates this thesis is the lack of such a controller for O-RAN.
+No existing approach enforces the specification across all three interfaces
+simultaneously.
+
+\begin{comment}
+Klement et al.~\cite{klement2025endless} showed that a malicious xApp can
+repeatedly send subscription requests to the Near-RT RIC on the E2 interface,
+without ever canceling them. The E2AP protocol has no built-in rate limit for
+these requests, so the Near-RT RIC keeps allocating resources until it runs out
+and crashes. This attack was registered as CVE-2024-34034, CVE-2024-34035, and
+CVE-2024-34036~\cite{cve2024}.
+A similar attack was demonstrated on the O1 interface against the
+SMO~\cite{dos_collector}. In that case, a single overloaded interface was enough
+to bring down the management functions of the entire network.
+
+These examples show that attacks can come from any interface, and
+a security solution that monitors only one of them will miss threats that arrive
+from the others.
+
+The existing approaches to O-RAN security can be grouped into two categories,
+depending on whether they rely on observed traffic or on the protocol
+specification.
+
+Systems such as SpotLight~\cite{spotlight2024} analyze KPIs and traffic patterns
+to learn what normal network behavior looks like. They then use this model to
+identify deviations that may indicate an attack. These systems can work well,
+but they require retraining when the network changes and typically focus on a
+single interface.
+
+Other approaches derive the expected behavior of each component directly from
+the protocol specification. They can identify messages that do not
+follow the expected behavior without requiring a training phase.
+Hung et al.~\cite{anomaly_near_rt_ric}
+follow this direction by extracting a finite state machine from the E2AP
+specification and using it to detect out-of-sequence messages.
+This also allows them to detect attacks that have not been observed before. However, so
+far, this approach has been applied almost exclusively to the E2 interface,
+leaving O1 and A1 uncovered.
+
+
+The gap that motivates this thesis is the following. No existing approach monitors
+all three O-RAN interfaces at the same time, and no existing approach correlates
+what it sees on E2 with what it sees on O1 and A1. The same attack can produce correlated signals
+on all three interfaces simultaneously, and detecting it requires observing all
+three at once.
+\end{comment}
+
+\section{Proposed Approach}
+\label{sec:approach}
+
+This thesis proposes applying the MUD (Manufacturer Usage Description) standard
+to O-RAN as a way to formally describe the expected behavior of each
+network component across all three interfaces.
+
+MUD was originally designed for IoT devices~\cite{rfc8520}. The idea is:
+the manufacturer of a device writes a JSON file that describes exactly what the
+device is supposed to do on the network (which protocols it uses, which ports,
+which endpoints). This file is called a MUD profile. A MUD controller in the
+network reads the profile and blocks any traffic that does not match it. The
+device is only allowed to do what the profile says.
+
+The same principle applies to O-RAN components. An O-DU, a Near-RT RIC, or an
+xApp has a well-defined and standardized behavior that is described in the O-RAN
+specifications. The problem is that the standard MUD format was designed for
+IP addresses and ports, not for RAN-specific concepts like RAN Function IDs or
+E2AP message types. So the first challenge of this thesis is to define what a
+MUD profile looks like for an O-RAN component, and how to generate one.
+
+The profile generation combines two sources of information. Real network traffic
+captured from a FlexRIC testbed is processed by MUDgee~\cite{clear_as_mud} to
+extract the network-level parameters (protocol and ports). In parallel, Finite
+State Machines are extracted from the O-RAN specification documents using a
+Large Language Model, and converted into MUD profiles that capture the
+application-layer behavior (message types and state transitions). The two are
+then merged to produce a complete profile.
+
+Once the profiles are generated, the second part of the thesis verifies that they
+are correct. The expected behavior described in the O-RAN standard can be
+expressed as rules in Linear Temporal Logic (LTL). These rules are then checked
+against the MUD profiles using a model checker that explores all possible
+behaviors described in the profile and verifies that none of them violate the
+rules. This way, the profiles can be checked against the requirements of the standard 
+before the MUD controllers are deployed in the network, and any conflicts between
+the policies enforced by different controllers can be identified and resolved
+before deployment.
+
+The final part of the thesis defines where the MUD controllers should be placed
+in the O-RAN architecture and presents the experimental evaluation of the
+framework. The profiles are tested against real traffic captured from five
+open-source O-RAN implementations, including stacks based on FlexRIC, OAI, and
+the OSC Near-RT RIC. Three attack scenarios from the O-RAN WG11 security
+document are used to verify that the validator detects malicious
+traffic and produces zero false positives on legitimate traffic. A scalability
+test verifies that the model checker remains practical as the number of
+components grows.
+\section{Thesis Structure}
+\label{sec:structure}
+
+The rest of this thesis is organized as follows.
+
+\textbf{Chapter~\ref{chap:background}} introduces the background needed to
+follow the rest of the work. It covers the O-RAN architecture and its three
+interfaces, the cross-interface dependencies between them, and the security
+landscape including the attack surface, a threat model, and the known attacks
+against O-RAN components. It then introduces the MUD standard and explains
+how it applies to O-RAN. It concludes with the formal methods used for
+verification: Linear Temporal Logic and Kripke structures.
+
+\textbf{Chapter~\ref{chap:mud_generation}} describes the two proposed approaches
+for generating MUD profiles for O-RAN components from specification documents
+using Large Language Models: direct LLM generation and FSM to MUD conversion.
+
+\textbf{Chapter~\ref{chap:ltl_verification}} presents the formal verification
+framework. It explains how the LTL rules were extracted from the O-RAN standard,
+how the Kripke structures are built from the MUD profiles, and how the model
+checker verifies the profiles against the rules.
+
+\textbf{Chapter~\ref{chap:numerical_results}} presents the experimental
+evaluation. It covers the MUD profile generation results, the deployment
+architecture and controller placement, the LTL verification results across
+all three controller profiles, and the conformance testing on real traffic.
+
+\textbf{Chapter~\ref{chap:conclusions}} summarizes the contributions of the
+thesis and discusses limitations.
