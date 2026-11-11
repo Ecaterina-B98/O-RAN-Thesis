@@ -1,0 +1,170 @@
+{
+  "ietf-access-control-list:access-lists": {
+    "acl": [
+      {
+        "name": "from-O-CU-CP-O1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "O1-REGISTRATION-NOTIFICATION",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["o1Registration notification"],
+                  "transitions": [{"from": "INITIALIZING", "to": "REGISTERING"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NOTIFY-HEARTBEAT",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["notifyHeartbeat"],
+                  "transitions": [{"from": "MANAGED", "to": "MANAGED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NOTIFY-NEW-ALARM",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["notifyNewAlarm"],
+                  "transitions": [{"from": "MANAGED", "to": "MANAGED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NOTIFY-MOI-CHANGES",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["notifyMOIChanges"],
+                  "transitions": [{"from": "MANAGED", "to": "MANAGED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NOTIFY-FILE-READY",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["notifyFileReady"],
+                  "transitions": [{"from": "MANAGED", "to": "MANAGED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "DOWNLOAD-FILE-NOTIFICATION",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["downloadFile notification"],
+                  "transitions": [{"from": "SOFTWARE_MANAGEMENT", "to": "MANAGED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      },
+      {
+        "name": "to-O-CU-CP-O1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "NETCONF-SESSION-ESTABLISHMENT",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["NETCONF Session Establishment"],
+                  "transitions": [{"from": "REGISTERING", "to": "MANAGED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NETCONF-EDIT-CONFIG",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["NETCONF edit-config"],
+                  "transitions": [{"from": "MANAGED", "to": "MANAGED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NETCONF-GET-CONFIG",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["NETCONF get-config"],
+                  "transitions": [{"from": "MANAGED", "to": "MANAGED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NETCONF-SOFTWARE-DOWNLOAD",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["NETCONF <rpc><software-download>"],
+                  "transitions": [{"from": "MANAGED", "to": "SOFTWARE_MANAGEMENT"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NETCONF-SOFTWARE-ACTIVATE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["NETCONF <rpc><software-activate>"],
+                  "transitions": [{"from": "MANAGED", "to": "SOFTWARE_MANAGEMENT"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NETCONF-RESET",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["NETCONF <reset> command"],
+                  "transitions": [{"from": "MANAGED", "to": "RESETTING"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "oran-extension": {
+    "components": [
+      {
+        "component": "O-CU-CP",
+        "interface": "O1",
+        "states": [
+          "UNINITIALIZED",
+          "INITIALIZING",
+          "REGISTERING",
+          "MANAGED",
+          "SOFTWARE_MANAGEMENT",
+          "RESETTING"
+        ]
+      }
+    ]
+  }
+}

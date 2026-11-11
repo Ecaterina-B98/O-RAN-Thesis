@@ -1,0 +1,413 @@
+{
+  "ietf-access-control-list:access-lists": {
+    "acl": [
+      {
+        "name": "from-Near-RT-RIC-E2",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "E2-SETUP-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["E2 SETUP RESPONSE"],
+                  "transitions": [{"from": "SCTP_ESTABLISHED", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-SUBSCRIPTION-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC SUBSCRIPTION REQUEST"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-CONTROL-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC CONTROL REQUEST"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "WAITING_FOR_CONTROL_ACK"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-QUERY-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC QUERY REQUEST"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "WAITING_FOR_QUERY_RESPONSE"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-SERVICE-QUERY",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC SERVICE QUERY"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-SERVICE-UPDATE-ACKNOWLEDGE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC SERVICE UPDATE ACKNOWLEDGE"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-ASSISTANCE-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC ASSISTANCE RESPONSE"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-ASSISTANCE-INDICATION",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC ASSISTANCE INDICATION"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "E2-NODE-CONFIGURATION-UPDATE-ACKNOWLEDGE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["E2 NODE CONFIGURATION UPDATE ACKNOWLEDGE"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "E2-RESOURCE-STATUS-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["E2 RESOURCE STATUS REQUEST"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RESET-REQUEST-FROM-RIC",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RESET REQUEST"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "RESETTING"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RESET-RESPONSE-FROM-RIC",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RESET RESPONSE"],
+                  "transitions": [{"from": "RESETTING", "to": "SCTP_ESTABLISHED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "E2-REMOVAL-REQUEST-FROM-RIC",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["E2 REMOVAL REQUEST"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "REMOVING"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "E2-REMOVAL-RESPONSE-FROM-RIC",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["E2 REMOVAL RESPONSE"],
+                  "transitions": [{"from": "REMOVING", "to": "UNINITIALIZED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      },
+      {
+        "name": "to-Near-RT-RIC-E2",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "SCTP-INIT",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["SCTP connection establishment"],
+                  "transitions": [{"from": "UNINITIALIZED", "to": "SCTP_ESTABLISHED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "E2-SETUP-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["E2 SETUP REQUEST"],
+                  "transitions": [{"from": "SCTP_ESTABLISHED", "to": "SCTP_ESTABLISHED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-SUBSCRIPTION-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC SUBSCRIPTION RESPONSE"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-INDICATION-REPORT",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC INDICATION (REPORT)"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-INDICATION-INSERT",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC INDICATION (INSERT)"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-CONTROL-ACKNOWLEDGE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC CONTROL ACKNOWLEDGE"],
+                  "transitions": [{"from": "WAITING_FOR_CONTROL_ACK", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-CONTROL-FAILURE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC CONTROL FAILURE"],
+                  "transitions": [{"from": "WAITING_FOR_CONTROL_ACK", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-QUERY-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC QUERY RESPONSE"],
+                  "transitions": [{"from": "WAITING_FOR_QUERY_RESPONSE", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-QUERY-FAILURE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC QUERY FAILURE"],
+                  "transitions": [{"from": "WAITING_FOR_QUERY_RESPONSE", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-ASSISTANCE-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC ASSISTANCE REQUEST"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-ASSISTANCE-HALT",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC ASSISTANCE HALT"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-SERVICE-UPDATE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC SERVICE UPDATE"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-SERVICE-LOAD-UPDATE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC SERVICE LOAD UPDATE"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "E2-NODE-CONFIGURATION-UPDATE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["E2 NODE CONFIGURATION UPDATE"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "E2-RESOURCE-STATUS-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["E2 RESOURCE STATUS RESPONSE"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "E2-RESOURCE-STATUS-UPDATE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["E2 RESOURCE STATUS UPDATE"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RESET-REQUEST-TO-RIC",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RESET REQUEST"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "RESETTING"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RESET-RESPONSE-TO-RIC",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RESET RESPONSE"],
+                  "transitions": [{"from": "RESETTING", "to": "SCTP_ESTABLISHED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "E2-REMOVAL-REQUEST-TO-RIC",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["E2 REMOVAL REQUEST"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "REMOVING"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "E2-REMOVAL-RESPONSE-TO-RIC",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["E2 REMOVAL RESPONSE"],
+                  "transitions": [{"from": "REMOVING", "to": "UNINITIALIZED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "oran-extension": {
+    "components": [
+      {
+        "component": "Near-RT RIC",
+        "interface": "E2",
+        "states": [
+          "UNINITIALIZED",
+          "SCTP_ESTABLISHED",
+          "OPERATIONAL",
+          "WAITING_FOR_CONTROL_ACK",
+          "WAITING_FOR_QUERY_RESPONSE",
+          "RESETTING",
+          "REMOVING"
+        ]
+      }
+    ]
+  }
+}

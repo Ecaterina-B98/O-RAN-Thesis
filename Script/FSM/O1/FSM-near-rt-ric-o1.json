@@ -1,0 +1,76 @@
+{
+  "component": "Near-RT RIC",
+  "interface": "O1",
+  "states": [
+    "UNINITIALIZED",
+    "INITIALIZING",
+    "REGISTERING",
+    "MANAGED",
+    "RESETTING"
+  ],
+  "transitions": [
+    {
+      "from": "UNINITIALIZED",
+      "to": "INITIALIZING",
+      "trigger": "Power-up",
+      "direction": "received",
+      "condition": "Near-RT RIC component is started and initiates internal boot procedures"
+    },
+    {
+      "from": "INITIALIZING",
+      "to": "REGISTERING",
+      "trigger": "o1Registration",
+      "direction": "sent",
+      "condition": "Initialization phase is completed (e.g. acquisitions of network layer parameters) and OAM services are available"
+    },
+    {
+      "from": "REGISTERING",
+      "to": "MANAGED",
+      "trigger": "NETCONF Session Establishment",
+      "direction": "received",
+      "condition": "MnS Consumer (SMO) establishes a NETCONF session over HTTP/TLS following successful registration"
+    },
+    {
+      "from": "MANAGED",
+      "to": "MANAGED",
+      "trigger": "NETCONF get/edit-config",
+      "direction": "received",
+      "condition": "SMO modifies attributes of Managed Object Instances (MOIs) for provisioning and configuration"
+    },
+    {
+      "from": "MANAGED",
+      "to": "MANAGED",
+      "trigger": "NETCONF get/edit-config",
+      "direction": "received",
+      "condition": "SMO retrieves configuration or operational state from the Near-RT RIC running datastore"
+    },
+    {
+      "from": "MANAGED",
+      "to": "MANAGED",
+      "trigger": "notifyNewAlarm",
+      "direction": "sent",
+      "condition": "Fault Supervision service detects a network event or error requiring notification"
+    },
+    {
+      "from": "MANAGED",
+      "to": "MANAGED",
+      "trigger": "notifyMOIChanges",
+      "direction": "sent",
+      "condition": "Near-RT RIC notifies the SMO of changes to Managed Object Instances"
+    },
+    {
+      "from": "MANAGED",
+      "to": "RESETTING",
+      "trigger": "software management commands",
+      "direction": "received",
+      "condition": "SMO triggers a forced or conditional reset identified by Distinguished Name (DN)"
+    },
+    {
+      "from": "RESETTING",
+      "to": "UNINITIALIZED",
+      "trigger": "Reset Completion",
+      "direction": "received",
+      "condition": "Hardware unit restart procedure is finished and NETCONF session is optionally terminated"
+    }
+  ]
+}

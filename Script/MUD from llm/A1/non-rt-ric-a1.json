@@ -1,0 +1,180 @@
+{
+  "ietf-access-control-list:access-lists": {
+    "acl": [
+      {
+        "name": "from-NON-RT-RIC-A1",
+        "aces": {
+          "ace": [
+            {
+              "name": "A1-INTERFACE-ESTABLISHMENT-INIT",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["A1 interface connection establishment"],
+                  "transitions": [{"from": "UNINITIALIZED", "to": "A1_TNL_ESTABLISHED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "SERVICE-ACCESS-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["service access request"],
+                  "transitions": [{"from": "A1_TNL_ESTABLISHED", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "POLICY-QUERY-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": [
+                    "Query policy type identifiers request",
+                    "Query policy type request",
+                    "Query policy identifiers request",
+                    "Query policy request",
+                    "Query policy status request"
+                  ],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "POLICY-PROVISIONING-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": [
+                    "Create policy request",
+                    "Update policy request",
+                    "Delete policy request"
+                  ],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "DELIVER-EI-JOB-RESULT",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Deliver EI job result"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "ML-TRAINING-MANAGEMENT-OUTBOUND",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": [
+                    "Request training request",
+                    "Notify AI/ML model training job status"
+                  ],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      },
+      {
+        "name": "to-NON-RT-RIC-A1",
+        "aces": {
+          "ace": [
+            {
+              "name": "A1-INTERFACE-ESTABLISHMENT-ACK",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["A1 interface connection establishment"],
+                  "transitions": [{"from": "UNINITIALIZED", "to": "A1_TNL_ESTABLISHED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "SERVICE-ACCESS-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["service access response"],
+                  "transitions": [{"from": "A1_TNL_ESTABLISHED", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "POLICY-OPERATION-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": [
+                    "Query policy type identifiers response",
+                    "Query policy type response",
+                    "Create policy response",
+                    "Update policy response",
+                    "Delete policy response",
+                    "Notify policy status"
+                  ],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "EI-JOB-MANAGEMENT-INBOUND",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": [
+                    "Query EI type identifiers request",
+                    "Create EI job request"
+                  ],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "ML-TRAINING-MANAGEMENT-INBOUND",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": [
+                    "Request training request",
+                    "Query AI/ML model training job status request"
+                  ],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "oran-extension": {
+    "components": [
+      {
+        "component": "NON-RT RIC",
+        "interface": "A1",
+        "states": [
+          "UNINITIALIZED",
+          "A1_TNL_ESTABLISHED",
+          "OPERATIONAL"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "component": "Near-RT RIC",
+  "interface": "A1",
+  "states": [
+    "UNINITIALIZED",
+    "A1_TNL_ESTABLISHED",
+    "OPERATIONAL"
+  ],
+  "transitions": [
+    {
+      "from": "UNINITIALIZED",
+      "to": "A1_TNL_ESTABLISHED",
+      "trigger": "A1 interface connection establishment",
+      "direction": "sent or received",
+      "condition": "Near-RT RIC establishes or accepts an HTTP/TLS session over TCP/IP with the Non-RT RIC"
+    },
+    {
+      "from": "A1_TNL_ESTABLISHED",
+      "to": "OPERATIONAL",
+      "trigger": "Service access authorization",
+      "direction": "sent or received",
+      "condition": "Actors are authorized for using A1 services via access token verification"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "Query policy type identifiers request",
+      "direction": "received",
+      "condition": "Non-RT RIC initiates discovery of available A1 policy types supported by the Near-RT RIC"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "Create policy",
+      "direction": "received",
+      "condition": "Near-RT RIC receives a valid policy identifier and policy information to be enforced"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "Update policy",
+      "direction": "received",
+      "condition": "Near-RT RIC receives updated policy information for an existing A1 policy"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "Delete policy",
+      "direction": "received",
+      "condition": "Near-RT RIC removes an existing A1 policy instance and stops its enforcement"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "Notify policy status",
+      "direction": "sent",
+      "condition": "An event occurs in Near-RT RIC related to a change in the enforcement status of an A1 policy"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "Query EI type identifiers",
+      "direction": "sent",
+      "condition": "Near-RT RIC determines the need to discover available enrichment information types in Non-RT RIC"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "Query EI job",
+      "direction": "sent",
+      "condition": "Near-RT RIC determines the need for enrichment information of a specific type and provides job details"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "Deliver EI job result",
+      "direction": "received",
+      "condition": "Non-RT RIC pushes enrichment information to the Near-RT RIC according to an enabled EI job"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "Request training request",
+      "direction": "sent",
+      "condition": "Near-RT RIC determines the need to train an AI/ML model at the SMO/Non-RT RIC"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "Request training request",
+      "direction": "received",
+      "condition": "Non-RT RIC requests the training of an AI/ML model at the Near-RT RIC"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "UNINITIALIZED",
+      "trigger": "Near-RT RIC Restart",
+      "direction": "received",
+      "condition": "Component restart occurs; A1 policies are non-persistent and do not survive a restart"
+    }
+  ]
+}

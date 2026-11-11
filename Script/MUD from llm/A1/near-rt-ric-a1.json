@@ -1,0 +1,299 @@
+{
+  "ietf-access-control-list:access-lists": {
+    "acl": [
+      {
+        "name": "from-Near-RT-RIC-A1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "QUERY-POLICY-TYPE-IDENTIFIERS-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Query policy type identifiers response"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "QUERY-POLICY-TYPE-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Query policy type response"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "QUERY-POLICY-TYPE-STATUS-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Query policy type status response"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NOTIFY-POLICY-TYPE-STATUS",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Notify policy type status"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "CREATE-POLICY-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Create policy response"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "QUERY-POLICY-IDENTIFIERS-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Query policy identifiers response"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "QUERY-POLICY-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Query policy response"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "UPDATE-POLICY-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Update policy response"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "DELETE-POLICY-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Delete policy response"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "QUERY-POLICY-STATUS-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Query policy status response"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NOTIFY-POLICY-STATUS",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Notify policy status"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "QUERY-EI-TYPE-IDENTIFIERS-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Query EI type identifiers request"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "CREATE-EI-JOB-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Create EI job request"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "REQUEST-TRAINING-REQUEST-CONSUMER",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Request training request"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "SERVICE-ACCESS-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["service access response"],
+                  "transitions": [{"from": "A1_TNL_ESTABLISHED", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      },
+      {
+        "name": "to-Near-RT-RIC-A1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "QUERY-POLICY-TYPE-IDENTIFIERS-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Query policy type identifiers request"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "CREATE-POLICY-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Create policy request"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "UPDATE-POLICY-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Update policy request"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "DELETE-POLICY-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Delete policy request"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "QUERY-EI-TYPE-IDENTIFIERS-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Query EI type identifiers response"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "DELIVER-EI-JOB-RESULT",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Deliver EI job result"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "REQUEST-TRAINING-REQUEST-PRODUCER",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Request training request"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "SERVICE-ACCESS-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["service access request"],
+                  "transitions": [{"from": "A1_TNL_ESTABLISHED", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "A1-INTERFACE-CONNECTION-ESTABLISHMENT",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["A1 interface connection establishment"],
+                  "transitions": [{"from": "UNINITIALIZED", "to": "A1_TNL_ESTABLISHED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "oran-extension": {
+    "components": [
+      {
+        "component": "Near-RT RIC",
+        "interface": "A1",
+        "states": [
+          "UNINITIALIZED",
+          "A1_TNL_ESTABLISHED",
+          "OPERATIONAL"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "component": "Near-RT RIC",
+  "interface": "E2",
+  "states": [
+    "UNINITIALIZED",
+    "SCTP_ESTABLISHED",
+    "OPERATIONAL",
+    "WAITING_FOR_CONTROL_ACK",
+    "WAITING_FOR_QUERY_RESPONSE",
+    "RESETTING",
+    "REMOVING"
+  ],
+  "transitions": [
+    {
+      "from": "UNINITIALIZED",
+      "to": "SCTP_ESTABLISHED",
+      "trigger": "SCTP connection establishment",
+      "direction": "received",
+      "condition": "E2 Node initiates a Transport Network Layer association with the Near-RT RIC"
+    },
+    {
+      "from": "SCTP_ESTABLISHED",
+      "to": "OPERATIONAL",
+      "trigger": "E2 SETUP REQUEST",
+      "direction": "received",
+      "condition": "Near-RT RIC receives setup request, extracts supported RIC Services and O-DU configuration, and sends E2 SETUP RESPONSE"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "RIC SUBSCRIPTION REQUEST",
+      "direction": "sent",
+      "condition": "Near-RT RIC determines the need to create a new RIC Subscription to install Event Triggers and Actions"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "RIC INDICATION",
+      "direction": "received",
+      "condition": "E2 Node detects a RIC Event Trigger and sends the requested measurement or status data"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "RIC INDICATION",
+      "direction": "received",
+      "condition": "E2 Node detects a RIC Event Trigger and suspends the ongoing call process, awaiting a control command"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "WAITING_FOR_CONTROL_ACK",
+      "trigger": "RIC CONTROL REQUEST",
+      "direction": "sent",
+      "condition": "Near-RT RIC performs an action (often in response to an INSERT indication) and sets timer TRICcontrol while awaiting acknowledgement"
+    },
+    {
+      "from": "WAITING_FOR_CONTROL_ACK",
+      "to": "OPERATIONAL",
+      "trigger": "RIC CONTROL ACK",
+      "direction": "received",
+      "condition": "E2 Node successfully executes the requested control procedure and sends the outcome; RIC cancels timer TRICcontrol"
+    },
+    {
+      "from": "WAITING_FOR_CONTROL_ACK",
+      "to": "OPERATIONAL",
+      "trigger": "RIC CONTROL FAILURE",
+      "direction": "received",
+      "condition": "E2 Node fails to execute or rejects the control request; RIC cancels timer TRICcontrol"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "WAITING_FOR_QUERY_RESPONSE",
+      "trigger": "RIC QUERY REQUEST",
+      "direction": "sent",
+      "condition": "Near-RT RIC determines the need for RAN and/or UE-related information and sets timer TRICquery"
+    },
+    {
+      "from": "WAITING_FOR_QUERY_RESPONSE",
+      "to": "OPERATIONAL",
+      "trigger": "RIC QUERY RESPONSE",
+      "direction": "received",
+      "condition": "E2 Node successfully retrieves the desired information and clears timer TRICquery"
+    },
+    {
+      "from": "WAITING_FOR_QUERY_RESPONSE",
+      "to": "OPERATIONAL",
+      "trigger": "RIC QUERY FAILURE",
+      "direction": "received",
+      "condition": "E2 Node fails to handle the query or information is unavailable; RIC clears timer TRICquery"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "RESETTING",
+      "trigger": "RESET REQUEST",
+      "direction": "sent or received",
+      "condition": "Near-RT RIC or E2 Node detects an abnormal failure requiring a reset of the E2 interface"
+    },
+    {
+      "from": "RESETTING",
+      "to": "SCTP_ESTABLISHED",
+      "trigger": "RESET RESPONSE",
+      "direction": "received or sent",
+      "condition": "All existing RIC Subscriptions are deleted and Near-RT RIC informs hosted xApps of the reset"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "REMOVING",
+      "trigger": "E2 REMOVAL REQUEST",
+      "direction": "sent or received",
+      "condition": "Near-RT RIC or E2 Node decides to release the signalling connection and E2 interface"
+    },
+    {
+      "from": "REMOVING",
+      "to": "UNINITIALIZED",
+      "trigger": "E2 REMOVAL RESPONSE",
+      "direction": "received or sent",
+      "condition": "All associated resources are released and the SCTP connection is terminated"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "RIC SERVICE UPDATE",
+      "direction": "received",
+      "condition": "E2 Node informs Near-RT RIC of changes to supported services or RAN Function mappings"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "RIC SERVICE QUERY",
+      "direction": "sent",
+      "condition": "Near-RT RIC decides to query the E2 Node for its current list of supported RIC Services"
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "component": "O-CU-UP",
+  "interface": "O1",
+  "states": [
+    "UNINITIALIZED",
+    "INITIALIZING",
+    "REGISTERING",
+    "MANAGED",
+    "SOFTWARE_MANAGEMENT",
+    "RESETTING"
+  ],
+  "transitions": [
+    {
+      "from": "UNINITIALIZED",
+      "to": "INITIALIZING",
+      "trigger": "Power-up or First Start-up",
+      "direction": "received",
+      "condition": "O-CU-UP component is powered on or restarted"
+    },
+    {
+      "from": "INITIALIZING",
+      "to": "REGISTERING",
+      "trigger": "o1Registration",
+      "direction": "sent",
+      "condition": "Initialization phase is completed (e.g., acquisitions of network layer parameters) and OAM services are available"
+    },
+    {
+      "from": "REGISTERING",
+      "to": "REGISTERING",
+      "trigger": "o1Registration",
+      "direction": "sent",
+      "condition": "O-CU-UP periodically sends the registration notification at vendor-specified intervals until a connection is established"
+    },
+    {
+      "from": "REGISTERING",
+      "to": "MANAGED",
+      "trigger": "NETCONF Session Establishment",
+      "direction": "received",
+      "condition": "MnS Consumer (SMO) establishes a NETCONF session over SSH or TLS following registration"
+    },
+    {
+      "from": "MANAGED",
+      "to": "MANAGED",
+      "trigger": "NETCONF get/edit-config",
+      "direction": "received",
+      "condition": "SMO modifies attributes of Managed Object Instances for provisioning or configuration"
+    },
+    {
+      "from": "MANAGED",
+      "to": "MANAGED",
+      "trigger": "notifyHeartbeat",
+      "direction": "sent",
+      "condition": "O-CU-UP sends periodic heartbeat notifications to SMO for communication surveillance"
+    },
+    {
+      "from": "MANAGED",
+      "to": "MANAGED",
+      "trigger": "notifyNewAlarm",
+      "direction": "sent",
+      "condition": "Fault Supervision service detects a new alarm, clearance, or severity change"
+    },
+    {
+      "from": "MANAGED",
+      "to": "MANAGED",
+      "trigger": "notifyFileReady",
+      "direction": "sent",
+      "condition": "Performance Assurance or Trace service completes bulk data file preparation"
+    },
+    {
+      "from": "MANAGED",
+      "to": "SOFTWARE_MANAGEMENT",
+      "trigger": "software management commands",
+      "direction": "received",
+      "condition": "SMO requests O-CU-UP to download a new software package from a designated server"
+    },
+    {
+      "from": "SOFTWARE_MANAGEMENT",
+      "to": "MANAGED",
+      "trigger": "downloadFile notification",
+      "direction": "sent",
+      "condition": "Software download operation completes with success or failure status"
+    },
+    {
+      "from": "MANAGED",
+      "to": "SOFTWARE_MANAGEMENT",
+      "trigger": "software management commands",
+      "direction": "received",
+      "condition": "SMO triggers the activation of a previously downloaded software package"
+    },
+    {
+      "from": "SOFTWARE_MANAGEMENT",
+      "to": "RESETTING",
+      "trigger": "Software Activation (Reset)",
+      "direction": "sent",
+      "condition": "Activation of the targeted software requires a component reset to take effect"
+    },
+    {
+      "from": "MANAGED",
+      "to": "RESETTING",
+      "trigger": "software management commands",
+      "direction": "received",
+      "condition": "SMO triggers a forced or conditional reset of an identified unit via Distinguished Name"
+    },
+    {
+      "from": "RESETTING",
+      "to": "UNINITIALIZED",
+      "trigger": "Reset Completion",
+      "direction": "received",
+      "condition": "Hardware unit restart procedure is finished and NETCONF session is optionally terminated"
+    }
+  ]
+}

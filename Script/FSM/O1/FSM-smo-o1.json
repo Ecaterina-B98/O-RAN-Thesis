@@ -1,0 +1,118 @@
+{
+  "component": "SMO",
+  "interface": "O1",
+  "states": [
+    "UNINITIALIZED",
+    "WAITING_FOR_REGISTRATION",
+    "OPERATIONAL",
+    "SOFTWARE_MANAGEMENT",
+    "TERMINATING"
+  ],
+  "transitions": [
+    {
+      "from": "UNINITIALIZED",
+      "to": "WAITING_FOR_REGISTRATION",
+      "trigger": "Management Service Initialization",
+      "direction": "sent",
+      "condition": "SMO initializes management services (e.g., RAN NF OAM SMOS) and is ready to act as a MnS Consumer"
+    },
+    {
+      "from": "WAITING_FOR_REGISTRATION",
+      "to": "OPERATIONAL",
+      "trigger": "o1Registration",
+      "direction": "received",
+      "condition": "SMO receives registration from a MnS Producer that has completed initialization; SMO registers the producer and establishes a NETCONF session"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "NETCONF get/edit-config",
+      "direction": "sent",
+      "condition": "SMO modifies attributes of Managed Object Instances (MOIs) for provisioning"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "NETCONF get/edit-config",
+      "direction": "sent",
+      "condition": "SMO retrieves configuration or operational state information from the MnS Producer's running data store"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "notifyNewAlarm",
+      "direction": "received",
+      "condition": "Fault Supervision service in the managed element detects an alarm and notifies the SMO"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "notifyMOIChanges",
+      "direction": "received",
+      "condition": "SMO is notified of configuration changes to one or more MOIs on the MnS Producer"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "notifyFileReady",
+      "direction": "received",
+      "condition": "A performance or trace data file is ready for retrieval by the SMO"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "notifyHeartbeat",
+      "direction": "received",
+      "condition": "SMO supervises the connectivity from the MnS Producer via periodic heartbeat notifications"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "SOFTWARE_MANAGEMENT",
+      "trigger": "software management commands",
+      "direction": "sent",
+      "condition": "SMO triggers the download of a specific software package to a physical managed element (PNF)"
+    },
+    {
+      "from": "SOFTWARE_MANAGEMENT",
+      "to": "OPERATIONAL",
+      "trigger": "downloadFile notification",
+      "direction": "received",
+      "condition": "The software download operation completes with a status report sent to the SMO"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "SOFTWARE_MANAGEMENT",
+      "trigger": "software management commands",
+      "direction": "sent",
+      "condition": "SMO triggers the activation of a previously downloaded software package"
+    },
+    {
+      "from": "SOFTWARE_MANAGEMENT",
+      "to": "OPERATIONAL",
+      "trigger": "softwareActivate notification",
+      "direction": "received",
+      "condition": "Software activation procedure (including optional reset) finishes and MOI attributes are updated"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "WAITING_FOR_REGISTRATION",
+      "trigger": "software management commands",
+      "direction": "sent",
+      "condition": "SMO triggers a forced or conditional reset of an identified hardware unit; node will re-register upon restart"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "TERMINATING",
+      "trigger": "NETCONF close-session",
+      "direction": "sent",
+      "condition": "SMO initiates the termination of an established NETCONF management session"
+    },
+    {
+      "from": "TERMINATING",
+      "to": "WAITING_FOR_REGISTRATION",
+      "trigger": "NETCONF rpc-reply <OK>",
+      "direction": "received",
+      "condition": "The management session is successfully closed and the SMO returns to listening for node availability"
+    }
+  ]
+}

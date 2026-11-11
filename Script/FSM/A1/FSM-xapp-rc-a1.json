@@ -1,0 +1,83 @@
+{
+  "component": "xApp RC",
+  "interface": "A1",
+  "states": [
+    "UNINITIALIZED",
+    "A1_AUTHORIZED",
+    "POLICY_MANAGED",
+    "EI_JOB_ACTIVE",
+    "ML_TRAINING_ACTIVE"
+  ],
+  "transitions": [
+    {
+      "from": "UNINITIALIZED",
+      "to": "A1_AUTHORIZED",
+      "trigger": "Service access authorization",
+      "direction": "received",
+      "condition": "Near-RT RIC platform verifies the access token to authorize the xApp to consume A1 services"
+    },
+    {
+      "from": "A1_AUTHORIZED",
+      "to": "POLICY_MANAGED",
+      "trigger": "Create policy",
+      "direction": "received",
+      "condition": "Non-RT RIC provides declarative policy guidance to steer the xApp toward better fulfillment of RAN intent"
+    },
+    {
+      "from": "POLICY_MANAGED",
+      "to": "POLICY_MANAGED",
+      "trigger": "Update policy",
+      "direction": "received",
+      "condition": "Non-RT RIC updates objectives or resources applicable to UEs or cells managed by the xApp"
+    },
+    {
+      "from": "POLICY_MANAGED",
+      "to": "A1_AUTHORIZED",
+      "trigger": "Delete policy",
+      "direction": "received",
+      "condition": "Non-RT RIC determines optimization guidance is no longer required and removes the policy instance"
+    },
+    {
+      "from": "A1_AUTHORIZED",
+      "to": "EI_JOB_ACTIVE",
+      "trigger": "Create EI job",
+      "direction": "sent",
+      "condition": "xApp determines the need for enrichment information not available within the RAN to enhance its performance"
+    },
+    {
+      "from": "EI_JOB_ACTIVE",
+      "to": "EI_JOB_ACTIVE",
+      "trigger": "Deliver EI job result",
+      "direction": "received",
+      "condition": "Non-RT RIC pushes enrichment information to the xApp as long as the EI job is enabled"
+    },
+    {
+      "from": "EI_JOB_ACTIVE",
+      "to": "A1_AUTHORIZED",
+      "trigger": "Delete EI job",
+      "direction": "sent",
+      "condition": "xApp determines that the specific type of enrichment information is no longer needed by its internal functions"
+    },
+    {
+      "from": "A1_AUTHORIZED",
+      "to": "ML_TRAINING_ACTIVE",
+      "trigger": "Request training request",
+      "direction": "sent",
+      "condition": "xApp determines the need to train an AI/ML model at the Non-RT RIC or SMO"
+    },
+    {
+      "from": "ML_TRAINING_ACTIVE",
+      "to": "A1_AUTHORIZED",
+      "trigger": "Notify AI/ML model training job status",
+      "direction": "received",
+      "condition": "Training completes or a status change occurs at the SMO, and the xApp is informed of the outcome"
+    },
+    {
+      "from": "POLICY_MANAGED",
+      "to": "UNINITIALIZED",
+      "trigger": "Near-RT RIC Restart",
+      "direction": "received",
+      "condition": "A1 policies are non-persistent and do not survive a restart of the Near-RT RIC component"
+    }
+  ]
+}

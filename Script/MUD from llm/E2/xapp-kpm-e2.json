@@ -1,0 +1,136 @@
+{
+  "ietf-access-control-list:access-lists": {
+    "acl": [
+      {
+        "name": "from-xApp-KPM-E2",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "RIC-SUBSCRIPTION-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC SUBSCRIPTION REQUEST"],
+                  "transitions": [{"from": "IDLE", "to": "SUBSCRIPTION_PENDING"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-SUBSCRIPTION-MODIFICATION-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC SUBSCRIPTION MODIFICATION REQUEST"],
+                  "transitions": [{"from": "SUBSCRIBED", "to": "MODIFICATION_PENDING"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-SUBSCRIPTION-DELETE-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC SUBSCRIPTION DELETE REQUEST"],
+                  "transitions": [{"from": "SUBSCRIBED", "to": "DELETION_PENDING"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      },
+      {
+        "name": "to-xApp-KPM-E2",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "RIC-SUBSCRIPTION-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC SUBSCRIPTION RESPONSE"],
+                  "transitions": [{"from": "SUBSCRIPTION_PENDING", "to": "SUBSCRIBED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-SUBSCRIPTION-FAILURE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC SUBSCRIPTION FAILURE"],
+                  "transitions": [{"from": "SUBSCRIPTION_PENDING", "to": "IDLE"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-INDICATION-REPORT",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC INDICATION (REPORT)"],
+                  "transitions": [{"from": "SUBSCRIBED", "to": "SUBSCRIBED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-SUBSCRIPTION-MODIFICATION-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC SUBSCRIPTION MODIFICATION RESPONSE"],
+                  "transitions": [{"from": "MODIFICATION_PENDING", "to": "SUBSCRIBED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-SUBSCRIPTION-DELETE-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC SUBSCRIPTION DELETE RESPONSE"],
+                  "transitions": [{"from": "DELETION_PENDING", "to": "IDLE"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RESET-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RESET REQUEST"],
+                  "transitions": [{"from": "SUBSCRIBED", "to": "IDLE"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "oran-extension": {
+    "components": [
+      {
+        "component": "xApp KPM",
+        "interface": "E2",
+        "states": [
+          "IDLE",
+          "SUBSCRIPTION_PENDING",
+          "SUBSCRIBED",
+          "MODIFICATION_PENDING",
+          "DELETION_PENDING"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,568 @@
+{
+  "ietf-mud:mud": {
+    "mud-version": 1,
+    "mud-url": "urn:oran:non-rt-ric:mud-profile",
+    "last-update": "2026-07-07T10:17:51Z",
+    "cache-validity": 1440,
+    "is-supported": true,
+    "systeminfo": "O-RAN MUD profile \u2014 Non-RT RIC controller (A1 interface)",
+    "from-device-policy": {
+      "access-lists": {
+        "access-list": [
+          {
+            "name": "from-non-rt-ric-a1"
+          }
+        ]
+      }
+    },
+    "to-device-policy": {
+      "access-lists": {
+        "access-list": [
+          {
+            "name": "to-non-rt-ric-a1"
+          }
+        ]
+      }
+    }
+  },
+  "ietf-access-control-list:access-lists": {
+    "acl": [
+      {
+        "name": "from-non-rt-ric-a1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "a1-interface-connection-establishment",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "A1 interface connection establishment"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "UNINITIALIZED",
+                      "to": "A1_TNL_ESTABLISHED",
+                      "condition": "Non-RT RIC establishes or accepts an HTTP/TLS session over TCP/IP with the Near-RT RIC"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "service-access-authorization",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Service access authorization"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "A1_TNL_ESTABLISHED",
+                      "to": "OPERATIONAL",
+                      "condition": "Actors are authorized for using A1 services via access token verification"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "query-policy-type-identifiers-request",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Query policy type identifiers request"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "OPERATIONAL",
+                      "condition": "Non-RT RIC initiates discovery of available A1 policy types supported by a Near-RT RIC"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "create-policy",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Create policy"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "OPERATIONAL",
+                      "condition": "Non-RT RIC provides declarative policy information and a unique policy identifier to guide the RAN"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "update-policy",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Update policy"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "OPERATIONAL",
+                      "condition": "Non-RT RIC provides updated policy information for an existing A1 policy"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "delete-policy",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Delete policy"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "OPERATIONAL",
+                      "condition": "Non-RT RIC removes an existing A1 policy instance; policy is considered deleted regardless of response"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "deliver-ei-job-result",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Deliver EI job result"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "OPERATIONAL",
+                      "condition": "Non-RT RIC pushes enrichment information to the Near-RT RIC according to an enabled EI job"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "request-training-request",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Request training request"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "OPERATIONAL",
+                      "condition": "Non-RT RIC (as ML Consumer) initiates a request for the Near-RT RIC to train an AI/ML model"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "non-rt-ric-restart",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Non-RT RIC Restart"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "UNINITIALIZED",
+                      "condition": "Component restart or failure occurs; management state and non-persistent policies are cleared"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "to-non-rt-ric-a1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "a1-interface-connection-establishment",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "A1 interface connection establishment"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "UNINITIALIZED",
+                      "to": "A1_TNL_ESTABLISHED",
+                      "condition": "Non-RT RIC establishes or accepts an HTTP/TLS session over TCP/IP with the Near-RT RIC"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "service-access-authorization",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Service access authorization"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "A1_TNL_ESTABLISHED",
+                      "to": "OPERATIONAL",
+                      "condition": "Actors are authorized for using A1 services via access token verification"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "notify-policy-status",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Notify policy status"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "OPERATIONAL",
+                      "condition": "Non-RT RIC is informed by the Near-RT RIC of a change in the enforcement status of a policy"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "query-ei-type-identifiers",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Query EI type identifiers"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "OPERATIONAL",
+                      "condition": "Near-RT RIC initiates discovery of available enrichment information types in Non-RT RIC"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "query-ei-job",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Query EI job"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "OPERATIONAL",
+                      "condition": "Near-RT RIC requests delivery of enrichment information of a specific type"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "request-training-request",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Request training request"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "OPERATIONAL",
+                      "condition": "Non-RT RIC (as ML Producer) receives a request to train an AI/ML model from the Near-RT RIC"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "non-rt-ric-restart",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Non-RT RIC Restart"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "UNINITIALIZED",
+                      "condition": "Component restart or failure occurs; management state and non-persistent policies are cleared"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "oran-extension": {
+    "components": [
+      {
+        "component": "Non-RT RIC",
+        "interface": "A1",
+        "states": [
+          "UNINITIALIZED",
+          "A1_TNL_ESTABLISHED",
+          "OPERATIONAL"
+        ],
+        "policy-scope": {
+          "slice-aware": true,
+          "slice-id-field": "s-nssai",
+          "description": "A1 policies are scoped per-slice using S-NSSAI identifier"
+        }
+      }
+    ],
+    "controller": "non_rt_ric",
+    "notes": [
+      "Controller: non_rt_ric",
+      "Interfaces covered: ['A1']",
+      "Components covered: ['Non-RT RIC']"
+    ]
+  }
+}

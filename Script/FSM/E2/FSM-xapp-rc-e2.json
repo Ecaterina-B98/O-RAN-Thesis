@@ -1,0 +1,107 @@
+
+{
+  "component": "xApp RC",
+  "interface": "E2",
+  "states": [
+    "IDLE",
+    "SUBSCRIPTION_PENDING",
+    "SUBSCRIBED",
+    "INSERT_WAITING",
+    "CONTROL_PENDING",
+    "QUERY_PENDING",
+    "DELETION_PENDING"
+  ],
+  "transitions": [
+    {
+      "from": "IDLE",
+      "to": "SUBSCRIPTION_PENDING",
+      "trigger": "RIC SUBSCRIPTION REQUEST",
+      "direction": "sent",
+      "condition": "xApp determines the need to install RAN Control services (REPORT, INSERT, or POLICY) for specific UEs or cell-related functions"
+    },
+    {
+      "from": "SUBSCRIPTION_PENDING",
+      "to": "SUBSCRIBED",
+      "trigger": "RIC SUBSCRIPTION RESPONSE",
+      "direction": "received",
+      "condition": "E2 Node successfully installs the requested event triggers and control actions for the ORAN-E2SM-RC function"
+    },
+    {
+      "from": "SUBSCRIPTION_PENDING",
+      "to": "IDLE",
+      "trigger": "RIC SUBSCRIPTION FAILURE",
+      "direction": "received",
+      "condition": "E2 Node rejects the subscription, potentially due to unsupported style types or parameter IDs"
+    },
+    {
+      "from": "SUBSCRIBED",
+      "to": "SUBSCRIBED",
+      "trigger": "RIC INDICATION",
+      "direction": "received",
+      "condition": "E2 Node detects a configured event (e.g., Message Event or UE Information Change) and sends a copy of the message or status update without suspending the call process"
+    },
+    {
+      "from": "SUBSCRIBED",
+      "to": "INSERT_WAITING",
+      "trigger": "RIC INDICATION",
+      "direction": "received",
+      "condition": "E2 Node hits a call process breakpoint (e.g., Handover Preparation) and suspends the ongoing call process while awaiting a control command from the xApp"
+    },
+    {
+      "from": "INSERT_WAITING",
+      "to": "CONTROL_PENDING",
+      "trigger": "RIC CONTROL REQUEST",
+      "direction": "sent",
+      "condition": "xApp makes a control decision (e.g., accept/deny handover) and sends the command containing the required RAN parameters to the E2 Node"
+    },
+    {
+      "from": "SUBSCRIBED",
+      "to": "CONTROL_PENDING",
+      "trigger": "RIC CONTROL REQUEST",
+      "direction": "sent",
+      "condition": "xApp asynchronously initiates a control procedure to modify RAN configuration or UE context information without a preceding INSERT indication"
+    },
+    {
+      "from": "CONTROL_PENDING",
+      "to": "SUBSCRIBED",
+      "trigger": "RIC CONTROL ACK",
+      "direction": "received",
+      "condition": "E2 Node successfully executes the control action and resumes the associated call process"
+    },
+    {
+      "from": "CONTROL_PENDING",
+      "to": "SUBSCRIBED",
+      "trigger": "RIC CONTROL FAILURE",
+      "direction": "received",
+      "condition": "E2 Node fails to execute the control command, potentially due to missing mandatory identifiers like DRB ID or Target Primary Cell ID"
+    },
+    {
+      "from": "SUBSCRIBED",
+      "to": "QUERY_PENDING",
+      "trigger": "RIC QUERY REQUEST",
+      "direction": "sent",
+      "condition": "xApp determines the need to retrieve specific RAN-related or UE-related information (e.g., cell configuration or neighbor relations)"
+    },
+    {
+      "from": "QUERY_PENDING",
+      "to": "SUBSCRIBED",
+      "trigger": "RIC QUERY RESPONSE",
+      "direction": "received",
+      "condition": "E2 Node provides the requested data, such as cell configuration or UE context info"
+    },
+    {
+      "from": "SUBSCRIBED",
+      "to": "DELETION_PENDING",
+      "trigger": "RIC SUBSCRIPTION DELETE REQUEST",
+      "direction": "sent",
+      "condition": "xApp determines that the RAN Control service for the specific subscription is no longer required"
+    },
+    {
+      "from": "DELETION_PENDING",
+      "to": "IDLE",
+      "trigger": "RIC SUBSCRIPTION DELETE RESPONSE",
+      "direction": "received",
+      "condition": "The subscription and associated control hooks are successfully removed from the E2 Node"
+    }
+  ]
+}

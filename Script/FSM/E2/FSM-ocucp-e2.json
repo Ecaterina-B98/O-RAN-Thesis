@@ -1,0 +1,106 @@
+{
+  "component": "O-CU-CP",
+  "interface": "E2",
+  "states": [
+    "UNINITIALIZED",
+    "SCTP_ESTABLISHED",
+    "E2_SETUP_PENDING",
+    "OPERATIONAL",
+    "WAITING_FOR_RIC_CONTROL",
+    "RESETTING",
+    "REMOVING"
+  ],
+  "transitions": [
+    {
+      "from": "UNINITIALIZED",
+      "to": "SCTP_ESTABLISHED",
+      "trigger": "SCTP connection establishment",
+      "direction": "sent or received",
+      "condition": "O-CU-CP establishes Transport Network Layer association with Near-RT RIC"
+    },
+    {
+      "from": "SCTP_ESTABLISHED",
+      "to": "E2_SETUP_PENDING",
+      "trigger": "E2 SETUP REQUEST",
+      "direction": "sent",
+      "condition": "O-CU-CP provides list of supported RAN Functions (e.g., ORAN-E2SM-KPM or RC) and their E2 Service Models"
+    },
+    {
+      "from": "E2_SETUP_PENDING",
+      "to": "OPERATIONAL",
+      "trigger": "E2 SETUP RESPONSE",
+      "direction": "received",
+      "condition": "Near-RT RIC acknowledges the setup and stores the O-CU-CP configuration"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "RIC SUBSCRIPTION REQUEST",
+      "direction": "received",
+      "condition": "Near-RT RIC initiates establishment of a RIC subscription for services like REPORT or INSERT"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "RIC SUBSCRIPTION RESPONSE",
+      "direction": "sent",
+      "condition": "O-CU-CP successfully installs the requested RIC subscription and associated Event Triggers"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "RIC INDICATION",
+      "direction": "sent",
+      "condition": "O-CU-CP detects RIC Event Trigger and sends requested measurement or status information"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "WAITING_FOR_RIC_CONTROL",
+      "trigger": "RIC INDICATION",
+      "direction": "sent",
+      "condition": "O-CU-CP detects RIC Event Trigger (e.g., a call process breakpoint) and suspends the ongoing call process"
+    },
+    {
+      "from": "WAITING_FOR_RIC_CONTROL",
+      "to": "OPERATIONAL",
+      "trigger": "RIC CONTROL REQUEST",
+      "direction": "received",
+      "condition": "Near-RT RIC sends a control command to resume or modify the suspended call process"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "RESETTING",
+      "trigger": "RESET REQUEST",
+      "direction": "sent or received",
+      "condition": "O-CU-CP or Near-RT RIC detects abnormal failure requiring interface reset"
+    },
+    {
+      "from": "RESETTING",
+      "to": "SCTP_ESTABLISHED",
+      "trigger": "RESET RESPONSE",
+      "direction": "sent or received",
+      "condition": "Outcome of all previous RIC Subscriptions are deleted and ongoing RIC Services are terminated"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "REMOVING",
+      "trigger": "E2 REMOVAL REQUEST",
+      "direction": "sent or received",
+      "condition": "O-CU-CP or Near-RT RIC decides to release the E2 signalling connection"
+    },
+    {
+      "from": "REMOVING",
+      "to": "UNINITIALIZED",
+      "trigger": "E2 REMOVAL RESPONSE",
+      "direction": "sent or received",
+      "condition": "Nodes release all resources associated with the interface and terminate TNL associations"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "RIC SERVICE UPDATE",
+      "direction": "sent",
+      "condition": "O-CU-CP informs RIC of changes to supported services or RAN Function mapping"
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "component": "xApp KPM",
+  "interface": "E2",
+  "states": [
+    "IDLE",
+    "SUBSCRIPTION_PENDING",
+    "SUBSCRIBED",
+    "MODIFICATION_PENDING",
+    "DELETION_PENDING"
+  ],
+  "transitions": [
+    {
+      "from": "IDLE",
+      "to": "SUBSCRIPTION_PENDING",
+      "trigger": "RIC SUBSCRIPTION REQUEST",
+      "direction": "sent",
+      "condition": "xApp determines the need to monitor performance measurements for specific cells or UEs using the ORAN-E2SM-KPM function"
+    },
+    {
+      "from": "SUBSCRIPTION_PENDING",
+      "to": "SUBSCRIBED",
+      "trigger": "RIC SUBSCRIPTION RESPONSE",
+      "direction": "received",
+      "condition": "E2 Node successfully installs the requested RIC subscription and configured event triggers for the KPM Monitor service"
+    },
+    {
+      "from": "SUBSCRIPTION_PENDING",
+      "to": "IDLE",
+      "trigger": "RIC SUBSCRIPTION FAILURE",
+      "direction": "received",
+      "condition": "E2 Node rejects the subscription request, potentially due to unsupported styles or parameter IDs"
+    },
+    {
+      "from": "SUBSCRIBED",
+      "to": "SUBSCRIBED",
+      "trigger": "RIC INDICATION",
+      "direction": "received",
+      "condition": "Expiry of a defined KPM reporting period triggers the E2 Node to send measurement data"
+    },
+    {
+      "from": "SUBSCRIBED",
+      "to": "MODIFICATION_PENDING",
+      "trigger": "RIC SUBSCRIPTION MODIFICATION REQUEST",
+      "direction": "sent",
+      "condition": "xApp determines need to modify the measurement information list or change the granularity period of an existing subscription"
+    },
+    {
+      "from": "MODIFICATION_PENDING",
+      "to": "SUBSCRIBED",
+      "trigger": "RIC SUBSCRIPTION MODIFICATION RESPONSE",
+      "direction": "received",
+      "condition": "E2 Node successfully updates the RIC subscription according to the modification request"
+    },
+    {
+      "from": "SUBSCRIBED",
+      "to": "DELETION_PENDING",
+      "trigger": "RIC SUBSCRIPTION DELETE REQUEST",
+      "direction": "sent",
+      "condition": "xApp determines that the performance measurement reporting for the specific request ID is no longer required"
+    },
+    {
+      "from": "DELETION_PENDING",
+      "to": "IDLE",
+      "trigger": "RIC SUBSCRIPTION DELETE RESPONSE",
+      "direction": "received",
+      "condition": "Subscription and associated REPORT service for KPM are successfully removed from the E2 Node"
+    },
+    {
+      "from": "SUBSCRIBED",
+      "to": "IDLE",
+      "trigger": "RESET REQUEST",
+      "direction": "received",
+      "condition": "E2 Node detects an abnormal failure and informs hosted xApps that pre-established RIC subscriptions are deleted"
+    }
+  ]
+}

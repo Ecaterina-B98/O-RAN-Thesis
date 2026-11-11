@@ -1,0 +1,275 @@
+```json
+{
+  "ietf-mud:mud": {
+    "mud-version": 1,
+    "mud-url": "https://o-ran.org/mud/v1/entire-ecosystem.json",
+    "last-update": "2026-06-15T22:33:52Z",
+    "cache-validity": 1440,
+    "is-supported": true,
+    "system-description": "Complete MUD profile for O-RAN components (O-DU, O-CU, Near-RT RIC, Non-RT RIC, SMO, xApps) covering E2, O1, and A1 interfaces.",
+    "mfg-name": "O-RAN ALLIANCE"
+  },
+  "ietf-access-control-list:access-lists": {
+    "acl": [
+      {
+        "name": "from-O-DU-E2",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "E2-SETUP-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["E2 SETUP REQUEST"],
+                  "transitions": [{"from": "SCTP_ESTABLISHED", "to": "E2_SETUP_PENDING"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-SUBSCRIPTION-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC SUBSCRIPTION RESPONSE"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-INDICATION-REPORT",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC INDICATION (REPORT)"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-INDICATION-INSERT",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC INDICATION (INSERT)"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "WAITING_FOR_RIC_CONTROL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      },
+      {
+        "name": "to-O-DU-E2",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "E2-SETUP-RESPONSE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["E2 SETUP RESPONSE"],
+                  "transitions": [{"from": "E2_SETUP_PENDING", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-SUBSCRIPTION-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC SUBSCRIPTION REQUEST"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "RIC-CONTROL-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["RIC CONTROL REQUEST"],
+                  "transitions": [{"from": "WAITING_FOR_RIC_CONTROL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      },
+      {
+        "name": "from-Near-RT-RIC-A1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "NOTIFY-POLICY-STATUS",
+              "matches": {
+                "ipv4": { "protocol": 6 },
+                "oran-extension": {
+                  "authorized-message-types": ["Notify policy status"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "CREATE-EI-JOB-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 6 },
+                "oran-extension": {
+                  "authorized-message-types": ["Create EI job request"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      },
+      {
+        "name": "to-Near-RT-RIC-A1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "CREATE-POLICY-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 6 },
+                "oran-extension": {
+                  "authorized-message-types": ["Create policy request"],
+                  "transitions": [{"from": "A1_TNL_ESTABLISHED", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "DELIVER-EI-JOB-RESULT",
+              "matches": {
+                "ipv4": { "protocol": 6 },
+                "oran-extension": {
+                  "authorized-message-types": ["Deliver EI job result"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      },
+      {
+        "name": "from-O-DU-O1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "O1-REGISTRATION-NOTIFICATION",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["o1Registration notification"],
+                  "transitions": [{"from": "INITIALIZING", "to": "REGISTERING"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NOTIFY-HEARTBEAT",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["notifyHeartbeat"],
+                  "transitions": [{"from": "MANAGED", "to": "MANAGED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NOTIFY-NEW-ALARM",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["notifyNewAlarm"],
+                  "transitions": [{"from": "MANAGED", "to": "MANAGED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      },
+      {
+        "name": "to-O-DU-O1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "NETCONF-SESSION-ESTABLISHMENT",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["NETCONF Session Establishment"],
+                  "transitions": [{"from": "REGISTERING", "to": "MANAGED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NETCONF-EDIT-CONFIG",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["NETCONF edit-config"],
+                  "transitions": [{"from": "MANAGED", "to": "MANAGED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "oran-extension": {
+    "components": [
+      {
+        "component": "O-DU",
+        "interface": "E2",
+        "states": ["UNINITIALIZED", "SCTP_ESTABLISHED", "E2_SETUP_PENDING", "OPERATIONAL", "WAITING_FOR_RIC_CONTROL", "RESETTING", "REMOVING"]
+      },
+      {
+        "component": "O-CU-CP",
+        "interface": "E2",
+        "states": ["UNINITIALIZED", "SCTP_ESTABLISHED", "E2_SETUP_PENDING", "OPERATIONAL", "WAITING_FOR_RIC_CONTROL", "RESETTING", "REMOVING"]
+      },
+      {
+        "component": "Near-RT RIC",
+        "interface": "E2",
+        "states": ["UNINITIALIZED", "SCTP_ESTABLISHED", "OPERATIONAL", "WAITING_FOR_CONTROL_ACK", "WAITING_FOR_QUERY_RESPONSE", "RESETTING", "REMOVING"]
+      },
+      {
+        "component": "xApp RC",
+        "interface": "E2",
+        "states": ["IDLE", "SUBSCRIPTION_PENDING", "SUBSCRIBED", "INSERT_WAITING", "CONTROL_PENDING", "QUERY_PENDING", "DELETION_PENDING"]
+      },
+      {
+        "component": "SMO",
+        "interface": "O1",
+        "states": ["UNINITIALIZED", "WAITING_FOR_REGISTRATION", "OPERATIONAL", "SOFTWARE_MANAGEMENT", "TERMINATING"]
+      },
+      {
+        "component": "Non-RT RIC",
+        "interface": "A1",
+        "states": ["UNINITIALIZED", "A1_TNL_ESTABLISHED", "OPERATIONAL"]
+      }
+    ]
+  }
+}
+```

@@ -1,0 +1,202 @@
+{
+  "ietf-access-control-list:access-lists": {
+    "acl": [
+      {
+        "name": "from-SMO-O1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "NETCONF-EDIT-CONFIG",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["NETCONF edit-config"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NETCONF-GET-CONFIG",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["NETCONF get", "NETCONF get-config"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NETCONF-LOCK",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["NETCONF lock", "NETCONF unlock"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NETCONF-SOFTWARE-DOWNLOAD",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["NETCONF <rpc><software-download>"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "SOFTWARE_MANAGEMENT"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NETCONF-SOFTWARE-ACTIVATE",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["NETCONF <rpc><software-activate>"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "SOFTWARE_MANAGEMENT"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NETCONF-RESET",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["NETCONF <reset> command"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "WAITING_FOR_REGISTRATION"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NETCONF-CLOSE-SESSION",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["NETCONF close-session"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "TERMINATING"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      },
+      {
+        "name": "to-SMO-O1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "O1-REGISTRATION-NOTIFICATION",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["o1Registration notification"],
+                  "transitions": [{"from": "WAITING_FOR_REGISTRATION", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NOTIFY-MOI-CHANGES",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["notifyMOIChanges"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NOTIFY-HEARTBEAT",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["notifyHeartbeat"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NOTIFY-NEW-ALARM",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["notifyNewAlarm", "notifyChangedAlarm", "notifyClearedAlarm"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NOTIFY-FILE-READY",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["notifyFileReady"],
+                  "transitions": [{"from": "OPERATIONAL", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "DOWNLOAD-FILE-NOTIFICATION",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["downloadFile notification"],
+                  "transitions": [{"from": "SOFTWARE_MANAGEMENT", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "SOFTWARE-ACTIVATE-NOTIFICATION",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["softwareActivate notification"],
+                  "transitions": [{"from": "SOFTWARE_MANAGEMENT", "to": "OPERATIONAL"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NETCONF-RPC-REPLY-OK",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["NETCONF rpc-reply <OK>"],
+                  "transitions": [{"from": "TERMINATING", "to": "WAITING_FOR_REGISTRATION"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "oran-extension": {
+    "components": [
+      {
+        "component": "SMO",
+        "interface": "O1",
+        "states": [
+          "UNINITIALIZED",
+          "WAITING_FOR_REGISTRATION",
+          "OPERATIONAL",
+          "SOFTWARE_MANAGEMENT",
+          "TERMINATING"
+        ]
+      }
+    ]
+  }
+}

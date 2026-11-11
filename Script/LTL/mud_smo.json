@@ -1,0 +1,1912 @@
+{
+  "ietf-mud:mud": {
+    "mud-version": 1,
+    "mud-url": "urn:oran:smo:mud-profile",
+    "last-update": "2026-07-07T10:17:51Z",
+    "cache-validity": 1440,
+    "is-supported": true,
+    "systeminfo": "O-RAN MUD profile \u2014 SMO controller (O1 interface)",
+    "from-device-policy": {
+      "access-lists": {
+        "access-list": [
+          {
+            "name": "from-near-rt-ric-o1"
+          },
+          {
+            "name": "from-o-cu-cp-o1"
+          },
+          {
+            "name": "from-o-cu-up-o1"
+          },
+          {
+            "name": "from-o-du-o1"
+          },
+          {
+            "name": "from-smo-o1"
+          }
+        ]
+      }
+    },
+    "to-device-policy": {
+      "access-lists": {
+        "access-list": [
+          {
+            "name": "to-near-rt-ric-o1"
+          },
+          {
+            "name": "to-o-cu-cp-o1"
+          },
+          {
+            "name": "to-o-cu-up-o1"
+          },
+          {
+            "name": "to-o-du-o1"
+          },
+          {
+            "name": "to-smo-o1"
+          }
+        ]
+      }
+    }
+  },
+  "ietf-access-control-list:access-lists": {
+    "acl": [
+      {
+        "name": "from-near-rt-ric-o1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "o1registration",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "o1Registration"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "INITIALIZING",
+                      "to": "REGISTERING",
+                      "condition": "Initialization phase is completed (e.g. acquisitions of network layer parameters) and OAM services are available"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "notifynewalarm",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "notifyNewAlarm"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "MANAGED",
+                      "to": "MANAGED",
+                      "condition": "Fault Supervision service detects a network event or error requiring notification"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "notifymoichanges",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "notifyMOIChanges"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "MANAGED",
+                      "to": "MANAGED",
+                      "condition": "Near-RT RIC notifies the SMO of changes to Managed Object Instances"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "to-near-rt-ric-o1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "power-up",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Power-up"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "UNINITIALIZED",
+                      "to": "INITIALIZING",
+                      "condition": "Near-RT RIC component is started and initiates internal boot procedures"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "netconf-session-establishment",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "NETCONF Session Establishment"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "REGISTERING",
+                      "to": "MANAGED",
+                      "condition": "MnS Consumer (SMO) establishes a NETCONF session over HTTP/TLS following successful registration"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "netconf-get/edit-config",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "NETCONF get/edit-config"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "MANAGED",
+                      "to": "MANAGED",
+                      "condition": "SMO modifies attributes of Managed Object Instances (MOIs) for provisioning and configuration"
+                    },
+                    {
+                      "from": "MANAGED",
+                      "to": "MANAGED",
+                      "condition": "SMO retrieves configuration or operational state from the Near-RT RIC running datastore"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "software-management-commands",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "software management commands"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "MANAGED",
+                      "to": "RESETTING",
+                      "condition": "SMO triggers a forced or conditional reset identified by Distinguished Name (DN)"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "reset-completion",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Reset Completion"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "RESETTING",
+                      "to": "UNINITIALIZED",
+                      "condition": "Hardware unit restart procedure is finished and NETCONF session is optionally terminated"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "from-o-cu-cp-o1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "o1registration",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "o1Registration"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "INITIALIZING",
+                      "to": "REGISTERING",
+                      "condition": "Initialization phase is completed (e.g., acquisitions of network layer parameters) and OAM services are available"
+                    },
+                    {
+                      "from": "REGISTERING",
+                      "to": "REGISTERING",
+                      "condition": "O-CU-CP periodically sends registration at vendor-specified intervals until a management connection is established"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "notifyheartbeat",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "notifyHeartbeat"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "MANAGED",
+                      "to": "MANAGED",
+                      "condition": "O-CU-CP sends periodic heartbeat notifications to SMO for communication surveillance"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "notifynewalarm",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "notifyNewAlarm"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "MANAGED",
+                      "to": "MANAGED",
+                      "condition": "Fault Supervision service detects a new network error or event"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "notifyfileready",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "notifyFileReady"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "MANAGED",
+                      "to": "MANAGED",
+                      "condition": "Performance Assurance service prepares bulk performance data files for reporting"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "downloadfile-notification",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "downloadFile notification"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "SOFTWARE_MANAGEMENT",
+                      "to": "MANAGED",
+                      "condition": "Software download operation completes with success or failure status"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "software-activation-reset",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Software Activation (Reset)"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "SOFTWARE_MANAGEMENT",
+                      "to": "RESETTING",
+                      "condition": "Activation of the targeted software requires a component reset to take effect"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "to-o-cu-cp-o1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "power-up-or-first-start-up",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Power-up or First Start-up"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "UNINITIALIZED",
+                      "to": "INITIALIZING",
+                      "condition": "O-CU-CP component is powered on or restarted"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "netconf-session-establishment",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "NETCONF Session Establishment"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "REGISTERING",
+                      "to": "MANAGED",
+                      "condition": "MnS Consumer (SMO) establishes a NETCONF session over SSH or TLS following registration"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "netconf-get/edit-config",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "NETCONF get/edit-config"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "MANAGED",
+                      "to": "MANAGED",
+                      "condition": "SMO modifies attributes of Managed Object Instances for provisioning"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "software-management-commands",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "software management commands"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "MANAGED",
+                      "to": "SOFTWARE_MANAGEMENT",
+                      "condition": "SMO requests O-CU-CP to download a software package from a designated server"
+                    },
+                    {
+                      "from": "MANAGED",
+                      "to": "SOFTWARE_MANAGEMENT",
+                      "condition": "SMO triggers the activation of a downloaded software package"
+                    },
+                    {
+                      "from": "MANAGED",
+                      "to": "RESETTING",
+                      "condition": "SMO triggers a forced or conditional reset of an identified HW unit via Distinguished Name"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "reset-completion",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Reset Completion"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "RESETTING",
+                      "to": "UNINITIALIZED",
+                      "condition": "Hardware unit restart procedure is finished and previous states are cleared"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "from-o-cu-up-o1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "o1registration",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "o1Registration"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "INITIALIZING",
+                      "to": "REGISTERING",
+                      "condition": "Initialization phase is completed (e.g., acquisitions of network layer parameters) and OAM services are available"
+                    },
+                    {
+                      "from": "REGISTERING",
+                      "to": "REGISTERING",
+                      "condition": "O-CU-UP periodically sends the registration notification at vendor-specified intervals until a connection is established"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "notifyheartbeat",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "notifyHeartbeat"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "MANAGED",
+                      "to": "MANAGED",
+                      "condition": "O-CU-UP sends periodic heartbeat notifications to SMO for communication surveillance"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "notifynewalarm",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "notifyNewAlarm"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "MANAGED",
+                      "to": "MANAGED",
+                      "condition": "Fault Supervision service detects a new alarm, clearance, or severity change"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "notifyfileready",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "notifyFileReady"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "MANAGED",
+                      "to": "MANAGED",
+                      "condition": "Performance Assurance or Trace service completes bulk data file preparation"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "downloadfile-notification",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "downloadFile notification"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "SOFTWARE_MANAGEMENT",
+                      "to": "MANAGED",
+                      "condition": "Software download operation completes with success or failure status"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "software-activation-reset",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Software Activation (Reset)"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "SOFTWARE_MANAGEMENT",
+                      "to": "RESETTING",
+                      "condition": "Activation of the targeted software requires a component reset to take effect"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "to-o-cu-up-o1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "power-up-or-first-start-up",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Power-up or First Start-up"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "UNINITIALIZED",
+                      "to": "INITIALIZING",
+                      "condition": "O-CU-UP component is powered on or restarted"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "netconf-session-establishment",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "NETCONF Session Establishment"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "REGISTERING",
+                      "to": "MANAGED",
+                      "condition": "MnS Consumer (SMO) establishes a NETCONF session over SSH or TLS following registration"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "netconf-get/edit-config",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "NETCONF get/edit-config"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "MANAGED",
+                      "to": "MANAGED",
+                      "condition": "SMO modifies attributes of Managed Object Instances for provisioning or configuration"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "software-management-commands",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "software management commands"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "MANAGED",
+                      "to": "SOFTWARE_MANAGEMENT",
+                      "condition": "SMO requests O-CU-UP to download a new software package from a designated server"
+                    },
+                    {
+                      "from": "MANAGED",
+                      "to": "SOFTWARE_MANAGEMENT",
+                      "condition": "SMO triggers the activation of a previously downloaded software package"
+                    },
+                    {
+                      "from": "MANAGED",
+                      "to": "RESETTING",
+                      "condition": "SMO triggers a forced or conditional reset of an identified unit via Distinguished Name"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "reset-completion",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Reset Completion"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "RESETTING",
+                      "to": "UNINITIALIZED",
+                      "condition": "Hardware unit restart procedure is finished and NETCONF session is optionally terminated"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "from-o-du-o1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "o1registration",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "o1Registration"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "INITIALIZING",
+                      "to": "REGISTERING",
+                      "condition": "Initialization phase is completed (e.g., PnC for PNF) and OAM services are available"
+                    },
+                    {
+                      "from": "REGISTERING",
+                      "to": "REGISTERING",
+                      "condition": "O-DU periodically sends the registration notification at vendor-specified intervals until a connection is established"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "notifyheartbeat",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "notifyHeartbeat"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "MANAGED",
+                      "to": "MANAGED",
+                      "condition": "O-DU sends periodic heartbeat notifications to SMO for connectivity supervision"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "notifynewalarm",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "notifyNewAlarm"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "MANAGED",
+                      "to": "MANAGED",
+                      "condition": "Fault Supervision service detects a new alarm, clearance, or severity change"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "notifyfileready",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "notifyFileReady"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "MANAGED",
+                      "to": "MANAGED",
+                      "condition": "Performance Assurance service completes bulk performance data file preparation"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "downloadfile-notification",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "downloadFile notification"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "SOFTWARE_MANAGEMENT",
+                      "to": "MANAGED",
+                      "condition": "Software download operation completes with either success or failure status"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "software-activation-reset",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Software Activation (Reset)"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "SOFTWARE_MANAGEMENT",
+                      "to": "RESETTING",
+                      "condition": "Activation of the targeted software requires a reset to take effect"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "to-o-du-o1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "power-up-or-first-start-up",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Power-up or First Start-up"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "UNINITIALIZED",
+                      "to": "INITIALIZING",
+                      "condition": "O-DU component is powered on or restarted"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "netconf-session-establishment",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "NETCONF Session Establishment"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "REGISTERING",
+                      "to": "MANAGED",
+                      "condition": "MnS Consumer (SMO) establishes a NETCONF session over SSH or TLS following registration"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "netconf-get/edit-config",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "NETCONF get/edit-config"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "MANAGED",
+                      "to": "MANAGED",
+                      "condition": "SMO modifies attributes of Managed Object Instances (e.g., configuring CTI client specific parameters)"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "software-management-commands",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "software management commands"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "MANAGED",
+                      "to": "SOFTWARE_MANAGEMENT",
+                      "condition": "SMO requests O-DU to download a new software package from a designated server"
+                    },
+                    {
+                      "from": "MANAGED",
+                      "to": "SOFTWARE_MANAGEMENT",
+                      "condition": "SMO triggers the activation of a previously downloaded software package"
+                    },
+                    {
+                      "from": "MANAGED",
+                      "to": "RESETTING",
+                      "condition": "SMO triggers a forced or conditional reset of an identified HW unit via Distinguished Name"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "reset-completion",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Reset Completion"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "RESETTING",
+                      "to": "UNINITIALIZED",
+                      "condition": "Hardware unit restart procedure is finished; provisioning operation results are persisted"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "from-smo-o1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "management-service-initialization",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "Management Service Initialization"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "UNINITIALIZED",
+                      "to": "WAITING_FOR_REGISTRATION",
+                      "condition": "SMO initializes management services (e.g., RAN NF OAM SMOS) and is ready to act as a MnS Consumer"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "netconf-get/edit-config",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "NETCONF get/edit-config"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "OPERATIONAL",
+                      "condition": "SMO modifies attributes of Managed Object Instances (MOIs) for provisioning"
+                    },
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "OPERATIONAL",
+                      "condition": "SMO retrieves configuration or operational state information from the MnS Producer's running data store"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "software-management-commands",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "software management commands"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "SOFTWARE_MANAGEMENT",
+                      "condition": "SMO triggers the download of a specific software package to a physical managed element (PNF)"
+                    },
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "SOFTWARE_MANAGEMENT",
+                      "condition": "SMO triggers the activation of a previously downloaded software package"
+                    },
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "WAITING_FOR_REGISTRATION",
+                      "condition": "SMO triggers a forced or conditional reset of an identified hardware unit; node will re-register upon restart"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "netconf-close-session",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "NETCONF close-session"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "TERMINATING",
+                      "condition": "SMO initiates the termination of an established NETCONF management session"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 36421
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "to-smo-o1",
+        "type": "ipv4-acl-type",
+        "aces": {
+          "ace": [
+            {
+              "name": "o1registration",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "o1Registration"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "WAITING_FOR_REGISTRATION",
+                      "to": "OPERATIONAL",
+                      "condition": "SMO receives registration from a MnS Producer that has completed initialization; SMO registers the producer and establishes a NETCONF session"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "notifynewalarm",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "notifyNewAlarm"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "OPERATIONAL",
+                      "condition": "Fault Supervision service in the managed element detects an alarm and notifies the SMO"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "notifymoichanges",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "notifyMOIChanges"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "OPERATIONAL",
+                      "condition": "SMO is notified of configuration changes to one or more MOIs on the MnS Producer"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "notifyfileready",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "notifyFileReady"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "OPERATIONAL",
+                      "condition": "A performance or trace data file is ready for retrieval by the SMO"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "notifyheartbeat",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "notifyHeartbeat"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "OPERATIONAL",
+                      "to": "OPERATIONAL",
+                      "condition": "SMO supervises the connectivity from the MnS Producer via periodic heartbeat notifications"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "downloadfile-notification",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "downloadFile notification"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "SOFTWARE_MANAGEMENT",
+                      "to": "OPERATIONAL",
+                      "condition": "The software download operation completes with a status report sent to the SMO"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "softwareactivate-notification",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "softwareActivate notification"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "SOFTWARE_MANAGEMENT",
+                      "to": "OPERATIONAL",
+                      "condition": "Software activation procedure (including optional reset) finishes and MOI attributes are updated"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            },
+            {
+              "name": "netconf-rpc-reply-<ok>",
+              "matches": {
+                "ipv4": {
+                  "protocol": 132
+                },
+                "oran-extension": {
+                  "ran-function-short-name": "ORAN-E2SM-KPM",
+                  "ran-function-id": "dynamic",
+                  "authorized-message-types": [
+                    "NETCONF rpc-reply <OK>"
+                  ],
+                  "transitions": [
+                    {
+                      "from": "TERMINATING",
+                      "to": "WAITING_FOR_REGISTRATION",
+                      "condition": "The management session is successfully closed and the SMO returns to listening for node availability"
+                    }
+                  ]
+                },
+                "sctp": {
+                  "destination-port": {
+                    "operator": "eq",
+                    "port": 54726
+                  }
+                }
+              },
+              "actions": {
+                "forwarding": "accept"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "oran-extension": {
+    "components": [
+      {
+        "component": "Near-RT RIC",
+        "interface": "O1",
+        "states": [
+          "UNINITIALIZED",
+          "INITIALIZING",
+          "REGISTERING",
+          "MANAGED",
+          "RESETTING"
+        ]
+      },
+      {
+        "component": "O-CU-CP",
+        "interface": "O1",
+        "states": [
+          "UNINITIALIZED",
+          "INITIALIZING",
+          "REGISTERING",
+          "MANAGED",
+          "SOFTWARE_MANAGEMENT",
+          "RESETTING"
+        ]
+      },
+      {
+        "component": "O-CU-UP",
+        "interface": "O1",
+        "states": [
+          "UNINITIALIZED",
+          "INITIALIZING",
+          "REGISTERING",
+          "MANAGED",
+          "SOFTWARE_MANAGEMENT",
+          "RESETTING"
+        ]
+      },
+      {
+        "component": "O-DU",
+        "interface": "O1",
+        "states": [
+          "UNINITIALIZED",
+          "INITIALIZING",
+          "REGISTERING",
+          "MANAGED",
+          "SOFTWARE_MANAGEMENT",
+          "RESETTING"
+        ]
+      },
+      {
+        "component": "SMO",
+        "interface": "O1",
+        "states": [
+          "UNINITIALIZED",
+          "WAITING_FOR_REGISTRATION",
+          "OPERATIONAL",
+          "SOFTWARE_MANAGEMENT",
+          "TERMINATING"
+        ]
+      }
+    ],
+    "controller": "smo",
+    "notes": [
+      "Controller: smo",
+      "Interfaces covered: ['O1']",
+      "Components covered: ['Near-RT RIC', 'O-CU-CP', 'O-CU-UP', 'O-DU', 'SMO']"
+    ]
+  }
+}

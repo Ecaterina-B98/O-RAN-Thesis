@@ -1,0 +1,145 @@
+{
+  "ietf-access-control-list:access-lists": {
+    "acl": [
+      {
+        "name": "from-xApp-RC-A1",
+        "aces": {
+          "ace": [
+            {
+              "name": "CREATE-EI-JOB",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Create EI job"],
+                  "transitions": [{"from": "A1_AUTHORIZED", "to": "EI_JOB_ACTIVE"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "DELETE-EI-JOB",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Delete EI job"],
+                  "transitions": [{"from": "EI_JOB_ACTIVE", "to": "A1_AUTHORIZED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "REQUEST-TRAINING-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Request training request"],
+                  "transitions": [{"from": "A1_AUTHORIZED", "to": "ML_TRAINING_ACTIVE"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      },
+      {
+        "name": "to-xApp-RC-A1",
+        "aces": {
+          "ace": [
+            {
+              "name": "SERVICE-ACCESS-AUTHORIZATION",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Service access authorization"],
+                  "transitions": [{"from": "UNINITIALIZED", "to": "A1_AUTHORIZED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "CREATE-POLICY-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Create policy request"],
+                  "transitions": [{"from": "A1_AUTHORIZED", "to": "POLICY_MANAGED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "UPDATE-POLICY-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Update policy request"],
+                  "transitions": [{"from": "POLICY_MANAGED", "to": "POLICY_MANAGED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "DELETE-POLICY-REQUEST",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Delete policy request"],
+                  "transitions": [{"from": "POLICY_MANAGED", "to": "A1_AUTHORIZED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "DELIVER-EI-JOB-RESULT",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Deliver EI job result"],
+                  "transitions": [{"from": "EI_JOB_ACTIVE", "to": "EI_JOB_ACTIVE"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NOTIFY-ML-TRAINING-STATUS",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Notify AI/ML model training job status"],
+                  "transitions": [{"from": "ML_TRAINING_ACTIVE", "to": "A1_AUTHORIZED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            },
+            {
+              "name": "NEAR-RT-RIC-RESTART",
+              "matches": {
+                "ipv4": { "protocol": 132 },
+                "oran-extension": {
+                  "authorized-message-types": ["Near-RT RIC Restart"],
+                  "transitions": [{"from": "POLICY_MANAGED", "to": "UNINITIALIZED"}]
+                }
+              },
+              "actions": { "forwarding": "accept" }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "oran-extension": {
+    "components": [
+      {
+        "component": "xApp RC",
+        "interface": "A1",
+        "states": [
+          "UNINITIALIZED",
+          "A1_AUTHORIZED",
+          "POLICY_MANAGED",
+          "EI_JOB_ACTIVE",
+          "ML_TRAINING_ACTIVE"
+        ]
+      }
+    ]
+  }
+}

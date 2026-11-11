@@ -1,0 +1,106 @@
+{
+  "component": "O-CU-UP",
+  "interface": "E2",
+  "states": [
+    "UNINITIALIZED",
+    "SCTP_ESTABLISHED",
+    "E2_SETUP_PENDING",
+    "OPERATIONAL",
+    "WAITING_FOR_RIC_CONTROL",
+    "RESETTING",
+    "REMOVING"
+  ],
+  "transitions": [
+    {
+      "from": "UNINITIALIZED",
+      "to": "SCTP_ESTABLISHED",
+      "trigger": "SCTP connection establishment",
+      "direction": "sent or received",
+      "condition": "O-CU-UP establishes Transport Network Layer association with Near-RT RIC"
+    },
+    {
+      "from": "SCTP_ESTABLISHED",
+      "to": "E2_SETUP_PENDING",
+      "trigger": "E2 SETUP REQUEST",
+      "direction": "sent",
+      "condition": "O-CU-UP provides its Global E2 Node ID and the list of supported RAN Functions and their E2 Service Models"
+    },
+    {
+      "from": "E2_SETUP_PENDING",
+      "to": "OPERATIONAL",
+      "trigger": "E2 SETUP RESPONSE",
+      "direction": "received",
+      "condition": "Near-RT RIC acknowledges the setup and stores O-CU-UP configuration information"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "RIC SUBSCRIPTION REQUEST",
+      "direction": "received",
+      "condition": "Near-RT RIC initiates the establishment of a RIC subscription for a supported service like REPORT"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "RIC SUBSCRIPTION RESPONSE",
+      "direction": "sent",
+      "condition": "O-CU-UP successfully installs the requested RIC subscription and associated event triggers"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "RIC INDICATION",
+      "direction": "sent",
+      "condition": "O-CU-UP detects a RIC Event Trigger and sends the requested measurement data while the associated procedure continues"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "WAITING_FOR_RIC_CONTROL",
+      "trigger": "RIC INDICATION",
+      "direction": "sent",
+      "condition": "O-CU-UP detects a RIC Event Trigger, suspends the ongoing call process, and sends a request for control to the RIC"
+    },
+    {
+      "from": "WAITING_FOR_RIC_CONTROL",
+      "to": "OPERATIONAL",
+      "trigger": "RIC CONTROL REQUEST",
+      "direction": "received",
+      "condition": "Near-RT RIC sends a control command to O-CU-UP to resume, modify, or initiate an associated procedure"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "RESETTING",
+      "trigger": "RESET REQUEST",
+      "direction": "sent or received",
+      "condition": "Either O-CU-UP or Near-RT RIC detects an abnormal failure"
+    },
+    {
+      "from": "RESETTING",
+      "to": "SCTP_ESTABLISHED",
+      "trigger": "RESET RESPONSE",
+      "direction": "sent or received",
+      "condition": "All previous RIC Subscriptions are deleted, and any ongoing RIC Services are gracefully terminated"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "REMOVING",
+      "trigger": "E2 REMOVAL REQUEST",
+      "direction": "sent or received",
+      "condition": "O-CU-UP or Near-RT RIC decides to release the E2 signalling connection"
+    },
+    {
+      "from": "REMOVING",
+      "to": "UNINITIALIZED",
+      "trigger": "E2 REMOVAL RESPONSE",
+      "direction": "sent or received",
+      "condition": "Resources associated with the interface are removed and TNL associations are terminated"
+    },
+    {
+      "from": "OPERATIONAL",
+      "to": "OPERATIONAL",
+      "trigger": "RIC SERVICE UPDATE",
+      "direction": "sent",
+      "condition": "O-CU-UP informs Near-RT RIC of changes to supported RIC services or RAN Function mappings"
+    }
+  ]
+}
